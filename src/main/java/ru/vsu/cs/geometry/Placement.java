@@ -1,6 +1,6 @@
-package ru.vsu.cs.bocharovss;
+package ru.vsu.cs.geometry;
 
-import ru.vsu.cs.bocharovss.Vector3f;
+import ru.vsu.cs.math.Vector3f;
 
 public class Placement {
     private Vector3f s;

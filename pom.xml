@@ -40,7 +40,7 @@
                 <artifactId>javafx-maven-plugin</artifactId>
                 <version>0.0.8</version>
                 <configuration>
-                    <mainClass>ru.vsu.cs.bocharovss.Main</mainClass>
+                    <mainClass>ru.vsu.cs.main.Main</mainClass>
                 </configuration>
             </plugin>
         </plugins>

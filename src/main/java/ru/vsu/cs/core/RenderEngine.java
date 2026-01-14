@@ -1,14 +1,16 @@
-package ru.vsu.cs.bocharovss;
+package ru.vsu.cs.core;
 
 import java.util.ArrayList;
 
-import ru.vsu.cs.bocharovss.Matrix4f;
-import ru.vsu.cs.bocharovss.Point2f;
-import ru.vsu.cs.bocharovss.Vector3f;
-import ru.vsu.cs.bocharovss.Vector4f;
 import javafx.scene.canvas.GraphicsContext;
-import ru.vsu.cs.bocharovss.Model;
-import static ru.vsu.cs.bocharovss.GraphicConveyor.*;
+import ru.vsu.cs.geometry.Model;
+import ru.vsu.cs.geometry.Placement;
+import ru.vsu.cs.math.Matrix4f;
+import ru.vsu.cs.math.Point2f;
+import ru.vsu.cs.math.Vector3f;
+import ru.vsu.cs.math.Vector4f;
+
+import static ru.vsu.cs.core.GraphicConveyor.*;
 
 public class RenderEngine {
 

@@ -1,4 +1,4 @@
-package ru.vsu.cs.bocharovss;
+package ru.vsu.cs.io;
 
 public class ObjReaderException extends RuntimeException {
     public ObjReaderException(String errorMessage, int lineInd) {

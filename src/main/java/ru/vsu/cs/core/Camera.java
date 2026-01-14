@@ -1,9 +1,9 @@
-package ru.vsu.cs.bocharovss;
+package ru.vsu.cs.core;
 
 
-import ru.vsu.cs.bocharovss.Matrix4f;
-import ru.vsu.cs.bocharovss.Quaternion;
-import ru.vsu.cs.bocharovss.Vector3f;
+import ru.vsu.cs.math.Matrix4f;
+import ru.vsu.cs.math.Quaternion;
+import ru.vsu.cs.math.Vector3f;
 
 public class Camera {
     private Vector3f up;

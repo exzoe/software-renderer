@@ -1,8 +1,9 @@
-package ru.vsu.cs.bocharovss;
+package ru.vsu.cs.main;
 
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
+import ru.vsu.cs.ui.MainWindow;
 
 public class Main extends Application {
     @Override
