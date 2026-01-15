@@ -1,4 +1,4 @@
-package ru.vsu.cs.main;
+package ru.vsu.cs;
 
 import javafx.application.Application;
 import javafx.scene.Scene;
