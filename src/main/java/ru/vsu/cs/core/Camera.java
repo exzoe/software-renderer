@@ -227,6 +227,25 @@ public class Camera {
         target = position.add(forward.mul(1));
     }
 
+    public void lookAtX() {
+        position = new Vector3f(100.0f, 0, 0);
+        target = new Vector3f(0, 0, 0);
+        up = new Vector3f(0, 0, 1);
+    }
+
+
+    public void lookAtY() {
+        position = new Vector3f(0, 100.0f, 0);
+        target = new Vector3f(0, 0, 0);
+        up = new Vector3f(0, 0, 1);
+    }
+
+    public void lookAtZ() {
+        position = new Vector3f(0, 0, 100.0f);
+        target = new Vector3f(0, 0, 0);
+        up = new Vector3f(0, 1, 0);
+    }
+
 
 
 

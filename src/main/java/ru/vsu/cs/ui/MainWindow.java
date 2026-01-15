@@ -1,6 +1,8 @@
 package ru.vsu.cs.ui;
 
 import javafx.scene.control.*;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.*;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -17,6 +19,7 @@ import ru.vsu.cs.io.ObjWriter;
 
 import java.io.File;
 import java.nio.file.Files;
+import java.util.HashMap;
 
 public class MainWindow extends BorderPane {
     private MenuBar menuBar;
@@ -25,6 +28,7 @@ public class MainWindow extends BorderPane {
     private StatusBar statusBar;
     private ListView<String> modelsList;
     private Placement placement = new Placement();
+    private HashMap<KeyCode, Boolean> keys = new HashMap<>();
 
     private Scene3D scene3D;
     private Model currentModel;
@@ -35,6 +39,7 @@ public class MainWindow extends BorderPane {
         initializeComponents();
         setupLayout();
         setupEventHandlers();
+        setupKeyboardHandlers();
     }
 
     private void initializeComponents() {
@@ -472,6 +477,38 @@ public class MainWindow extends BorderPane {
             render();
         });
         setupMouseHandlers();
+    }
+
+    private void setupKeyboardHandlers() {
+        // Делаем окно фокусируемым
+        this.setFocusTraversable(true);
+        this.requestFocus();
+
+        this.setOnKeyPressed(keyEvent -> {
+            KeyCode code = keyEvent.getCode();
+            keys.put(code, true);
+            handleKeyEvent(keyEvent);
+        });
+
+        this.setOnKeyReleased(keyEvent -> {
+            KeyCode code = keyEvent.getCode();
+            keys.put(code, false);
+        });
+    }
+
+    private void handleKeyEvent(KeyEvent e) {
+        if (keys.getOrDefault(KeyCode.ALT, false)) {
+            if (keys.getOrDefault(KeyCode.X, false)) {
+                currentCamera.lookAtX();
+            }
+            else if (keys.getOrDefault(KeyCode.Y, false)) {
+                currentCamera.lookAtY();
+            }
+            else if (keys.getOrDefault(KeyCode.Z, false)) {
+                currentCamera.lookAtZ();
+            }
+            render();
+        }
     }
 
     private void setupMouseHandlers() {
