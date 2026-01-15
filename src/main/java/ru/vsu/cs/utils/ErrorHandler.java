@@ -1,4 +1,4 @@
-package ru.vsu.cs.bocharovss;
+package ru.vsu.cs.utils;
 
 import javafx.scene.control.Alert;
 

@@ -1,4 +1,4 @@
-package ru.vsu.cs.bocharovss;
+package ru.vsu.cs.math;
 
 public class MathUtil {
     public static final float DELTA = 0.0001f;

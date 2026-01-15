@@ -1,17 +1,20 @@
-package ru.vsu.cs.bocharovss;
+package ru.vsu.cs.ui;
 
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
-import ru.vsu.cs.bocharovss.StatusBar;
-import ru.vsu.cs.bocharovss.ObjReader;
-import ru.vsu.cs.bocharovss.ObjWriter;
-import ru.vsu.cs.bocharovss.Model;
-import ru.vsu.cs.bocharovss.Polygon;
-import ru.vsu.cs.bocharovss.Vector2f;
-import ru.vsu.cs.bocharovss.Vector3f;
 import javafx.stage.FileChooser;
+import ru.vsu.cs.Config;
+import ru.vsu.cs.core.Camera;
+import ru.vsu.cs.utils.ErrorHandler;
+import ru.vsu.cs.core.RenderEngine;
+import ru.vsu.cs.core.Scene3D;
+import ru.vsu.cs.geometry.Model;
+import ru.vsu.cs.geometry.Placement;
+import ru.vsu.cs.io.ObjReader;
+import ru.vsu.cs.io.ObjWriter;
+
 import java.io.File;
 import java.nio.file.Files;
 
@@ -24,7 +27,7 @@ public class MainWindow extends BorderPane {
     private Placement placement = new Placement();
 
     private Scene3D scene3D;
-    private ru.vsu.cs.bocharovss.Model currentModel;
+    private Model currentModel;
     private Camera currentCamera;
 
 

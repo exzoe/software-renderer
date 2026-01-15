@@ -1,4 +1,6 @@
-package ru.vsu.cs.bocharovss;
+package ru.vsu.cs;
+
+import ru.vsu.cs.math.Vector3f;
 
 public class Config {
     public static Vector3f cameraPosition = new Vector3f(0, 0,100.0f);

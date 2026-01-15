@@ -1,6 +1,7 @@
-package ru.vsu.cs.bocharovss;
+package ru.vsu.cs.core;
 
-import ru.vsu.cs.bocharovss.Model;
+import ru.vsu.cs.geometry.Model;
+
 import java.util.ArrayList;
 
 public class Scene3D {

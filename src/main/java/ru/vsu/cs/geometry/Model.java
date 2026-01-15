@@ -1,6 +1,7 @@
-package ru.vsu.cs.bocharovss;
-import ru.vsu.cs.bocharovss.Vector2f;
-import ru.vsu.cs.bocharovss.Vector3f;
+package ru.vsu.cs.geometry;
+
+import ru.vsu.cs.math.Vector2f;
+import ru.vsu.cs.math.Vector3f;
 
 import java.util.*;
 

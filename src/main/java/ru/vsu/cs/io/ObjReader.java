@@ -1,9 +1,9 @@
-package ru.vsu.cs.bocharovss;
+package ru.vsu.cs.io;
 
-import ru.vsu.cs.bocharovss.Vector2f;
-import ru.vsu.cs.bocharovss.Vector3f;
-import ru.vsu.cs.bocharovss.Model;
-import ru.vsu.cs.bocharovss.Polygon;
+import ru.vsu.cs.geometry.Model;
+import ru.vsu.cs.geometry.Polygon;
+import ru.vsu.cs.math.Vector2f;
+import ru.vsu.cs.math.Vector3f;
 
 import java.util.ArrayList;
 import java.util.Arrays;
