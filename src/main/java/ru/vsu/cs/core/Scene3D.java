@@ -1,34 +1,61 @@
 package ru.vsu.cs.core;
 
 import ru.vsu.cs.geometry.Model;
+import ru.vsu.cs.geometry.ModelContainer;
 
 import java.util.ArrayList;
 
 public class Scene3D {
-    private ArrayList<Model> models;
+    private ArrayList<ModelContainer> modelContainers;
     private ArrayList<Camera> cameras;
     private ArrayList<LightSource> lightSources;
 
     public Scene3D() {
-        models = new ArrayList<>();
+        modelContainers = new ArrayList<>();
         cameras = new ArrayList<>();
         lightSources = new ArrayList<>();
     }
 
     public void clear() {
-        models.clear();
+        modelContainers.clear();
         lightSources.clear();
     }
 
-    public void addModel(Model model) {
-        models.add(model);
+    public void addModelContainer(ModelContainer container) {
+        modelContainers.add(container);
     }
 
-    public void removeModel(Model model) {
-        models.remove(model);
+    public void removeModelContainer(ModelContainer container) {
+        modelContainers.remove(container);
+    }
+
+    public ArrayList<ModelContainer> getModelContainers() {
+        return modelContainers;
     }
 
     public ArrayList<Model> getModels() {
+        ArrayList<Model> models = new ArrayList<>();
+        for (ModelContainer container : modelContainers) {
+            models.add(container.getModel());
+        }
         return models;
+    }
+
+    public void addModel(Model model) {
+        String name = "Model_" + (modelContainers.size() + 1);
+        modelContainers.add(new ModelContainer(model, name));
+    }
+
+    public void removeModel(Model model) {
+        ModelContainer toRemove = null;
+        for (ModelContainer container : modelContainers) {
+            if (container.getModel() == model) {
+                toRemove = container;
+                break;
+            }
+        }
+        if (toRemove != null) {
+            modelContainers.remove(toRemove);
+        }
     }
 }

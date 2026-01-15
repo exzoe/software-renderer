@@ -4,6 +4,7 @@ import java.util.ArrayList;
 
 import javafx.scene.canvas.GraphicsContext;
 import ru.vsu.cs.geometry.Model;
+import ru.vsu.cs.geometry.ModelContainer;
 import ru.vsu.cs.geometry.Placement;
 import ru.vsu.cs.math.Matrix4f;
 import ru.vsu.cs.math.Point2f;
@@ -13,19 +14,42 @@ import ru.vsu.cs.math.Vector4f;
 import static ru.vsu.cs.core.GraphicConveyor.*;
 
 public class RenderEngine {
+    public static void renderScene(
+            final GraphicsContext graphicsContext,
+            final Camera camera,
+            final Scene3D scene,
+            final int width,
+            final int height)
+    {
+        if (scene == null) return;
 
-    public static void render(
+        graphicsContext.clearRect(0, 0, width, height);
+
+        // Сначала рисуем оси
+        renderAxes(graphicsContext, camera, width, height);
+
+        // Затем все модели
+        for (ModelContainer container : scene.getModelContainers()) {
+            Model mesh = container.getModel();
+            Placement placement = container.getPlacement();
+
+            if (mesh != null && mesh.vertices != null && mesh.polygons != null) {
+                renderModel(graphicsContext, camera, mesh, width, height, placement);
+            }
+        }
+    }
+
+    public static void renderModel(
             final GraphicsContext graphicsContext,
             final Camera camera,
             final Model mesh,
             final int width,
-            final int height, Placement placement)
+            final int height,
+            Placement placement)
     {
-
         Matrix4f modelMatrix = GraphicConveyor.getModelMatrix(placement);
         Matrix4f viewMatrix = GraphicConveyor.getViewMatrix(camera);
         Matrix4f projectionMatrix = GraphicConveyor.getProjectionMatrix(camera);
-
 
         Matrix4f mvp = projectionMatrix.mul(viewMatrix).mul(modelMatrix);
 
@@ -36,15 +60,16 @@ public class RenderEngine {
             ArrayList<Point2f> resultPoints = new ArrayList<>();
             for (int vertexInPolygonInd = 0; vertexInPolygonInd < nVerticesInPolygon; ++vertexInPolygonInd) {
                 Vector3f vertex = mesh.vertices.get(mesh.polygons.get(polygonInd).getVertexIndices().get(vertexInPolygonInd));
-                Vector4f vec4 = new Vector3f(vertex.getVector()).to4f();
-                Vector3f afterAll = mvp.mul(vec4).ndc();
+                Vector4f vec4 = new Vector4f(vertex.getX(), vertex.getY(), vertex.getZ(), 1.0f);
+                Vector4f transformed = mvp.mul(vec4);
+                Vector3f afterAll = transformed.ndc();
+
                 if (afterAll.isBetweenNAndF()) {
                     Point2f resultPoint = vertexToPoint(afterAll, width, height);
                     resultPoints.add(resultPoint);
                 }
             }
             drawPolygon(graphicsContext, resultPoints);
-
         }
     }
 
