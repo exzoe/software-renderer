@@ -14,6 +14,12 @@ public class Placement {
         this.t = new Vector3f(tx, ty, tz);
     }
 
+    public Placement() {
+        this.s = new Vector3f(1, 1, 1);
+        this.r = new Vector3f(0, 0, 0);
+        this.t = new Vector3f(0, 0,0);
+    }
+
 
     public void setRotation(float rx, float ry, float rz) {
         r.setVector(new float[]{rx, ry, rz});
@@ -30,6 +36,12 @@ public class Placement {
 
     public void rotateX(float rx) {
 
+    }
+
+    public void setPlacement(float sx, float sy, float sz, float rx, float ry, float rz, float tx, float ty, float tz) {
+        this.s = new Vector3f(sx, sy, sz);
+        this.r = new Vector3f(rx, ry, rz);
+        this.t = new Vector3f(tx, ty, tz);
     }
 
 

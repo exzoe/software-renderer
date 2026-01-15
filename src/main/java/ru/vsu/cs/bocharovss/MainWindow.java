@@ -21,6 +21,7 @@ public class MainWindow extends BorderPane {
     private Canvas renderCanvas;
     private StatusBar statusBar;
     private ListView<String> modelsList;
+    private Placement placement = new Placement();
 
     private Scene3D scene3D;
     private ru.vsu.cs.bocharovss.Model currentModel;
@@ -40,7 +41,7 @@ public class MainWindow extends BorderPane {
         statusBar = new StatusBar();
 
         scene3D = new Scene3D();
-        currentCamera = new Camera();
+        currentCamera = new Camera(Config.cameraPosition, Config.cameraTarget, Config.cameraFov, (float) (renderCanvas.getWidth()/renderCanvas.getHeight()), Config.cameraNearPlane, Config.cameraFarPlane);
     }
 
     private void setupLayout() {
@@ -57,6 +58,7 @@ public class MainWindow extends BorderPane {
 
     private MenuBar createMenuBar() {
         MenuBar menuBar = new MenuBar();
+        System.out.println(menuBar.getHeight());
 
         Menu fileMenu = new Menu("Файл");
 
@@ -417,6 +419,7 @@ public class MainWindow extends BorderPane {
             float pz = Float.parseFloat(posZ);
 
             // TODO: Нужно сохранять Placement для каждой модели
+            placement.setPlacement(sx,  sy, sz, rx, ry, rz, px, py, pz);
             render();
             statusBar.setStatus("Трансформации применены: S(" + sx + "," + sy + "," + sz +
                     ") R(" + rx + "," + ry + "," + rz +
@@ -436,14 +439,14 @@ public class MainWindow extends BorderPane {
         GraphicsContext gc = renderCanvas.getGraphicsContext2D();
         gc.clearRect(0, 0, renderCanvas.getWidth(), renderCanvas.getHeight());
 
-        Placement placement = new Placement(1, 1, 1, 0, 0, 0, 0, 0, 0);
-
         if (scene3D != null && !scene3D.getModels().isEmpty()) {
+            RenderEngine.renderAxes(gc, currentCamera,
+                    (int)renderCanvas.getWidth(),
+                    (int)renderCanvas.getHeight());
             for (Model model : scene3D.getModels()) {
                 RenderEngine.render(gc, currentCamera, model,
                         (int)renderCanvas.getWidth(),
-                        (int)renderCanvas.getHeight(),
-                        placement);
+                        (int)renderCanvas.getHeight(), placement);
             }
         } else {
             RenderEngine.renderAxes(gc, currentCamera,
@@ -456,11 +459,13 @@ public class MainWindow extends BorderPane {
         // Обработка изменения размера окна
         this.widthProperty().addListener((obs, oldVal, newVal) -> {
             renderCanvas.setWidth(newVal.doubleValue() - 350);
+            currentCamera.setAspectRatio(getAspectRatio());
             render();
         });
 
         this.heightProperty().addListener((obs, oldVal, newVal) -> {
             renderCanvas.setHeight(newVal.doubleValue() - 100);
+            currentCamera.setAspectRatio(getAspectRatio());
             render();
         });
         setupMouseHandlers();
@@ -570,5 +575,12 @@ public class MainWindow extends BorderPane {
         updateModelsList();
         render();
         statusBar.setStatus("Все модели удалены");
+    }
+
+    private float getAspectRatio() {
+        if (renderCanvas != null) {
+            return (float) (renderCanvas.getWidth() / renderCanvas.getHeight());
+        }
+        throw new RuntimeException("Canvas is null");
     }
 }

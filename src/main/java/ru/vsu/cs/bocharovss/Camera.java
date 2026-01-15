@@ -118,36 +118,42 @@ public class Camera {
                              float screenWidth, float screenHeight) {
         // Нормализованные координаты курсора от -1 до 1
         float normalizedX = (2.0f * mouseX) / screenWidth - 1.0f;
-        float normalizedY = 1.0f - (2.0f * mouseY) / screenHeight; // Инвертируем Y
+        float normalizedY = 1.0f - (2.0f * mouseY) / screenHeight;
 
-        // Направление взгляда камеры
+        // Получаем текущие вектора камеры
         Vector3f forward = target.sub(position).normalize();
-        Vector3f right = forward.cross(up).normalize(); // Используем up камеры, а не мировой
+        Vector3f right = forward.cross(up).normalize();
         Vector3f cameraUp = right.cross(forward).normalize();
 
-        // Точка, на которую смотрит курсор в плоскости фокуса
-        float focusDistance = target.sub(position).getLength();
-        Vector3f cursorWorldPoint = target
-                .add(right.mul(normalizedX * focusDistance)) // Горизонтальное смещение
-                .add(cameraUp.mul(normalizedY * focusDistance)); // Вертикальное смещение
-
-        // Направление от камеры к точке под курсором
-        Vector3f toCursor = cursorWorldPoint.sub(position).normalize();
-
+        // Текущее расстояние от камеры до target
         float currentDistance = target.sub(position).getLength();
+
+        // Минимальное расстояние, чтобы камера не провалилась
         float minDistance = 1.0f;
 
+        // Проверяем, чтобы не приблизиться слишком близко
         if (currentDistance - zoomDelta < minDistance) {
             zoomDelta = currentDistance - minDistance;
             if (zoomDelta < 0.001f) return;
         }
 
-        // Двигаем камеру к точке под курсором
-        position = position.add(toCursor.mul(zoomDelta));
+        // 1. Находим точку в мировых координатах под курсором на ПЛОСКОСТИ ФОКУСА
+        // Плоскость фокуса - это плоскость, проходящая через target и перпендикулярная forward
+        // Смещение в плоскости фокуса (world space)
+        Vector3f offsetInFocusPlane = right.mul(normalizedX).add(cameraUp.mul(normalizedY));
 
-        // Target также двигаем к той же точке под курсором
-        // чтобы сохранить фокус на том же объекте
-        target = target.add(toCursor.mul(zoomDelta));
+        // 2. Точка под курсором в мировых координатах (на плоскости фокуса)
+        Vector3f cursorWorldPoint = target.add(offsetInFocusPlane.mul(currentDistance * 0.5f));
+
+        // 3. Луч от камеры к точке под курсором
+        Vector3f rayToCursor = cursorWorldPoint.sub(position).normalize();
+
+        // 4. Перемещаем камеру ВДОЛЬ этого луча
+        position = position.add(rayToCursor.mul(zoomDelta));
+
+        // 5. Перемещаем target так, чтобы сохранить то же направление камеры
+        // target двигаем параллельно перемещению камеры
+        target = target.add(rayToCursor.mul(zoomDelta));
     }
 
 
