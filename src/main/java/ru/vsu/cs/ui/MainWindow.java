@@ -485,12 +485,14 @@ public class MainWindow extends BorderPane {
         this.requestFocus();
 
         this.setOnKeyPressed(keyEvent -> {
+            System.out.println("Зажата");
             KeyCode code = keyEvent.getCode();
             keys.put(code, true);
             handleKeyEvent(keyEvent);
         });
 
         this.setOnKeyReleased(keyEvent -> {
+
             KeyCode code = keyEvent.getCode();
             keys.put(code, false);
         });
@@ -509,7 +511,26 @@ public class MainWindow extends BorderPane {
             }
             render();
         }
+        else if (keys.getOrDefault(KeyCode.S, false)) {
+            if (keys.getOrDefault(KeyCode.X, false)) {
+                if (keys.getOrDefault(KeyCode.UP, false)) {
+
+                }
+                else {
+
+                }
+                currentCamera.lookAtX();
+            }
+            else if (keys.getOrDefault(KeyCode.Y, false)) {
+                currentCamera.lookAtY();
+            }
+            else if (keys.getOrDefault(KeyCode.Z, false)) {
+                currentCamera.lookAtZ();
+            }
+        }
     }
+
+
 
     private void setupMouseHandlers() {
         final double[] dragStartX = {0};
