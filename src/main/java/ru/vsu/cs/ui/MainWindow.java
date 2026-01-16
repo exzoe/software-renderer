@@ -1,7 +1,11 @@
 package ru.vsu.cs.ui;
 
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.geometry.HPos;
 import javafx.geometry.Pos;
+import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -9,6 +13,7 @@ import javafx.scene.layout.*;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.stage.FileChooser;
+import javafx.util.Duration;
 import ru.vsu.cs.Config;
 import ru.vsu.cs.core.Camera;
 import ru.vsu.cs.utils.ErrorHandler;
@@ -39,6 +44,8 @@ public class MainWindow extends BorderPane {
     private TextField scaleXField, scaleYField, scaleZField;
     private TextField rotXField, rotYField, rotZField;
     private TextField posXField, posYField, posZField;
+
+    private Timeline inputTimeline;
 
     public MainWindow() {
         initializeComponents();
@@ -664,35 +671,86 @@ public class MainWindow extends BorderPane {
     }
 
     private void setupKeyboardHandlers() {
-        this.setFocusTraversable(true);
-        this.requestFocus();
+        Platform.runLater(() -> {
+            Scene scene = this.getScene();
+            if (scene == null) return;
 
-        this.setOnKeyPressed(keyEvent -> {
-            KeyCode code = keyEvent.getCode();
-            keys.put(code, true);
-            handleKeyEvent(keyEvent);
-        });
+            scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
 
-        this.setOnKeyReleased(keyEvent -> {
-            KeyCode code = keyEvent.getCode();
-            keys.put(code, false);
+                KeyCode code = event.getCode();
+                keys.put(code, true);
+                startInputLoop();
+                event.consume();
+            });
+
+            scene.addEventFilter(KeyEvent.KEY_RELEASED, event -> {
+                KeyCode code = event.getCode();
+                keys.put(code, false);
+                stopInputLoopIfNeeded();
+                event.consume();
+            });
         });
     }
 
-    private void handleKeyEvent(KeyEvent e) {
-        if (keys.getOrDefault(KeyCode.ALT, false)) {
-            if (keys.getOrDefault(KeyCode.X, false)) {
-                currentCamera.lookAtX();
-            }
-            else if (keys.getOrDefault(KeyCode.Y, false)) {
-                currentCamera.lookAtY();
-            }
-            else if (keys.getOrDefault(KeyCode.Z, false)) {
-                currentCamera.lookAtZ();
-            }
-            render();
+    private void startInputLoop() {
+        if (inputTimeline != null) return;
+
+        inputTimeline = new Timeline(
+                new KeyFrame(Duration.millis(16), e -> handleKeyEvent()) // ~60 FPS
+        );
+        inputTimeline.setCycleCount(Timeline.INDEFINITE);
+        inputTimeline.play();
+    }
+
+    private void stopInputLoopIfNeeded() {
+        if (inputTimeline != null) {
+            inputTimeline.stop();
+            inputTimeline = null;
         }
     }
+
+    private void handleKeyEvent() {
+        if (currentModelContainer.getModel() == null) return;
+
+        float delta = Config.placementScaleDelta;
+
+        boolean scale = keys.getOrDefault(KeyCode.S, false);
+        boolean rotate = keys.getOrDefault(KeyCode.R, false);
+        boolean translate = keys.getOrDefault(KeyCode.T, false);
+
+        int dir = 0;
+        if (keys.getOrDefault(KeyCode.UP, false)) dir = 1;
+        if (keys.getOrDefault(KeyCode.DOWN, false)) dir = -1;
+
+        if (dir == 0) return;
+
+        // SCALE
+        if (scale) {
+            if (!keys.getOrDefault(KeyCode.X, false) && !keys.getOrDefault(KeyCode.Y, false) && !keys.getOrDefault(KeyCode.Z, false)) currentModelContainer.getPlacement().addScale(dir * delta);
+            if (keys.getOrDefault(KeyCode.X, false)) currentModelContainer.getPlacement().addScaleToX(dir * delta);
+            if (keys.getOrDefault(KeyCode.Y, false)) currentModelContainer.getPlacement().addScaleToY(dir * delta);
+            if (keys.getOrDefault(KeyCode.Z, false)) currentModelContainer.getPlacement().addScaleToZ(dir * delta);
+        }
+
+        // ROTATE
+        if (rotate) {
+            float rotDelta = Config.placementRotationDelta;
+            if (keys.getOrDefault(KeyCode.X, false)) currentModelContainer.getPlacement().addRotationToX(dir * rotDelta);
+            if (keys.getOrDefault(KeyCode.Y, false)) currentModelContainer.getPlacement().addRotationToY(dir * rotDelta);
+            if (keys.getOrDefault(KeyCode.Z, false)) currentModelContainer.getPlacement().addRotationToZ(dir * rotDelta);
+        }
+
+        // TRANSLATE
+        if (translate) {
+            float moveDelta = Config.placementTranslationDelta;
+            if (keys.getOrDefault(KeyCode.X, false)) currentModelContainer.getPlacement().addTranslationToX(dir * moveDelta);
+            if (keys.getOrDefault(KeyCode.Y, false)) currentModelContainer.getPlacement().addTranslationToY(dir * moveDelta);
+            if (keys.getOrDefault(KeyCode.Z, false)) currentModelContainer.getPlacement().addTranslationToZ(dir * moveDelta);
+        }
+
+        render();
+    }
+
 
     private void setupMouseHandlers() {
         final double[] dragStartX = {0};
