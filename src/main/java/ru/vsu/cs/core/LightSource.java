@@ -1,13 +1,29 @@
 package ru.vsu.cs.core;
 
-// LightSource.java (заглушка)
-public class LightSource {
-    private String name;
-    private double directionX, directionY, directionZ;
+import ru.vsu.cs.math.Vector3f;
 
-    public LightSource(String name) {
-        this.name = name;
+public class LightSource {
+    private Vector3f direction;
+    private float intensity;
+
+    public LightSource(float x, float y, float z, float intensity) {
+        this.direction = new Vector3f(x, y, z);
+        this.intensity = intensity;
     }
 
-    // Getters and setters...
+    public Vector3f getDirection() {
+        return direction;
+    }
+
+    public float getIntensity() {
+        return intensity;
+    }
+
+    public void setDirection(Vector3f direction) {
+        this.direction = direction;
+    }
+
+    public void setIntensity(float intensity) {
+        this.intensity = intensity;
+    }
 }

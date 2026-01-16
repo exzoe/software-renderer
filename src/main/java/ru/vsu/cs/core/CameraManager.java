@@ -1,62 +1,60 @@
 package ru.vsu.cs.core;
 
-import javafx.scene.control.ComboBox;
+import ru.vsu.cs.math.Vector3f;
+import java.util.ArrayList;
+import java.util.List;
 import ru.vsu.cs.Config;
 
-import java.util.ArrayList;
-
 public class CameraManager {
-    private final ArrayList<Camera> cameras = new ArrayList<>();
-    private Camera currentCamera;
-    private final ComboBox<String> cameraComboBox;
+    private final List<Camera> cameras = new ArrayList<>();
+    private int activeCameraIndex = 0;
 
-    public CameraManager(ComboBox<String> cameraComboBox) {
-        this.cameraComboBox = cameraComboBox;
-        addCamera();
-        setupComboBoxListener();
-    }
-
-    private void setupComboBoxListener() {
-        cameraComboBox.setOnAction(e -> {
-            int index = cameraComboBox.getSelectionModel().getSelectedIndex();
-            if (index >= 0 && index < cameras.size()) {
-                currentCamera = cameras.get(index);
-            }
-        });
-    }
-
-    public Camera getCurrentCamera() {
-        return currentCamera;
-    }
-
-    public void addCamera() {
-        Camera newCam = new Camera(
-                Config.cameraPosition,
-                Config.cameraTarget,
+    public CameraManager() {
+        // можно добавить камеру по умолчанию
+        Camera defaultCam = new Camera(
+                new Vector3f(0, 0, 50),
+                new Vector3f(0, 0, 0),
                 Config.cameraFov,
-                1.0f,
+                16f/9f, // можно потом передавать актуальное соотношение
                 Config.cameraNearPlane,
                 Config.cameraFarPlane
         );
-        cameras.add(newCam);
-        cameraComboBox.getItems().add("Камера " + cameras.size());
-        cameraComboBox.getSelectionModel().select(cameras.size() - 1);
-        currentCamera = newCam;
+        cameras.add(defaultCam);
+        activeCameraIndex = 0;
     }
 
-    public void removeCurrentCamera() {
-        if (currentCamera != null && cameras.size() > 1) {
-            int index = cameras.indexOf(currentCamera);
-            cameras.remove(index);
-            cameraComboBox.getItems().remove(index);
+    public List<Camera> getCameras() {
+        return cameras;
+    }
 
-            int newIndex = Math.min(index, cameras.size() - 1);
-            cameraComboBox.getSelectionModel().select(newIndex);
-            currentCamera = cameras.get(newIndex);
+    public Camera getActiveCamera() {
+        if (cameras.isEmpty()) return null;
+        return cameras.get(activeCameraIndex);
+    }
+
+    public int getActiveCameraIndex() {
+        return activeCameraIndex;
+    }
+
+    public void setActiveCamera(int index) {
+        if (index >= 0 && index < cameras.size()) {
+            activeCameraIndex = index;
         }
     }
 
-    public ArrayList<Camera> getCameras() {
-        return cameras;
+    public void addCamera(Camera camera) {
+        cameras.add(camera);
+        activeCameraIndex = cameras.size() - 1;
+    }
+
+    public void removeCamera(int index) {
+        if (index >= 0 && index < cameras.size()) {
+            cameras.remove(index);
+            if (cameras.isEmpty()) {
+                activeCameraIndex = -1;
+            } else if (activeCameraIndex >= cameras.size()) {
+                activeCameraIndex = cameras.size() - 1;
+            }
+        }
     }
 }
