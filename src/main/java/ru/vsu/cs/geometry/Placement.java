@@ -56,4 +56,28 @@ public class Placement {
     public Vector3f getT() {
         return t;
     }
+
+    public float getScaleX() { return s.getX(); }
+    public float getScaleY() { return s.getY(); }
+    public float getScaleZ() { return s.getZ(); }
+
+    public float getRotationX() { return r.getX(); }
+    public float getRotationY() { return r.getY(); }
+    public float getRotationZ() { return r.getZ(); }
+
+    public float getPositionX() { return t.getX(); }
+    public float getPositionY() { return t.getY(); }
+    public float getPositionZ() { return t.getZ(); }
+
+    public float[] getScaleArray() {
+        return new float[]{s.getX(), s.getY(), s.getZ()};
+    }
+
+    public float[] getRotationArray() {
+        return new float[]{r.getX(), r.getY(), r.getZ()};
+    }
+
+    public float[] getPositionArray() {
+        return new float[]{t.getX(), t.getY(), t.getZ()};
+    }
 }
