@@ -125,12 +125,6 @@ public class Camera {
         Vector3f cameraUp = right.cross(forward).normalize();
 
         float currentDistance = target.sub(position).getLength();
-        float minDistance = 1.0f;
-
-        if (currentDistance - zoomDelta < minDistance) {
-            zoomDelta = currentDistance - minDistance;
-            if (zoomDelta < 0.001f) return;
-        }
 
         Vector3f offsetInFocusPlane = right.mul(normalizedX).add(cameraUp.mul(normalizedY));
         Vector3f cursorWorldPoint = target.add(offsetInFocusPlane.mul(currentDistance * 0.5f));

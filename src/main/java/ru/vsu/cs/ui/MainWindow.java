@@ -707,9 +707,9 @@ public class MainWindow extends BorderPane {
             if (scene == null) return;
 
             scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
-
                 KeyCode code = event.getCode();
                 keys.put(code, true);
+                lookAtAxes();
                 startInputLoop();
                 event.consume();
             });
@@ -740,8 +740,18 @@ public class MainWindow extends BorderPane {
         }
     }
 
+    private void lookAtAxes() {
+        boolean lookAt = keys.getOrDefault(KeyCode.ALT, false);
+        if (lookAt) {
+            if (keys.getOrDefault(KeyCode.X, false)) currentCamera.lookAtX();
+            if (keys.getOrDefault(KeyCode.Y, false)) currentCamera.lookAtY();
+            if (keys.getOrDefault(KeyCode.Z, false)) currentCamera.lookAtZ();
+        }
+        render();
+    }
+
     private void handleKeyEvent() {
-        if (currentModelContainer.getModel() == null) return;
+        if (currentModelContainer == null) return;
 
         float delta = Config.placementScaleDelta;
 
@@ -755,7 +765,6 @@ public class MainWindow extends BorderPane {
 
         if (dir == 0) return;
 
-        // SCALE
         if (scale) {
             if (!keys.getOrDefault(KeyCode.X, false) && !keys.getOrDefault(KeyCode.Y, false) && !keys.getOrDefault(KeyCode.Z, false)) currentModelContainer.getPlacement().addScale(dir * delta);
             if (keys.getOrDefault(KeyCode.X, false)) currentModelContainer.getPlacement().addScaleToX(dir * delta);
@@ -763,7 +772,6 @@ public class MainWindow extends BorderPane {
             if (keys.getOrDefault(KeyCode.Z, false)) currentModelContainer.getPlacement().addScaleToZ(dir * delta);
         }
 
-        // ROTATE
         if (rotate) {
             float rotDelta = Config.placementRotationDelta;
             if (keys.getOrDefault(KeyCode.X, false)) currentModelContainer.getPlacement().addRotationToX(dir * rotDelta);
@@ -771,7 +779,6 @@ public class MainWindow extends BorderPane {
             if (keys.getOrDefault(KeyCode.Z, false)) currentModelContainer.getPlacement().addRotationToZ(dir * rotDelta);
         }
 
-        // TRANSLATE
         if (translate) {
             float moveDelta = Config.placementTranslationDelta;
             if (keys.getOrDefault(KeyCode.X, false)) currentModelContainer.getPlacement().addTranslationToX(dir * moveDelta);
@@ -797,9 +804,10 @@ public class MainWindow extends BorderPane {
             float height = (float) renderCanvas.getHeight();
 
             if (currentCamera != null) {
-                currentCamera.zoomToCursor(zoomDelta, mouseX - 310, mouseY, width, height);
+                currentCamera.zoomToCursor(zoomDelta, mouseX - 320, mouseY, width, height);
                 render();
             }
+            event.consume();
         });
 
         renderCanvas.setOnMousePressed(e -> {
