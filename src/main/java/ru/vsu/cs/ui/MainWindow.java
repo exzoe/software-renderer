@@ -18,6 +18,7 @@ import ru.vsu.cs.geometry.Model;
 import ru.vsu.cs.geometry.Placement;
 import ru.vsu.cs.io.ObjReader;
 import ru.vsu.cs.io.ObjWriter;
+import ru.vsu.cs.geometry.TriangulatedModel;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -451,7 +452,8 @@ public class MainWindow extends BorderPane {
         if (file != null) {
             try {
                 String content = Files.readString(file.toPath());
-                Model loadedModel = ObjReader.read(content);
+                Model baseModel = ObjReader.read(content);
+                TriangulatedModel loadedModel = new TriangulatedModel(baseModel);
                 scene3D.addModel(loadedModel);
                 currentModel = loadedModel;
 
@@ -465,6 +467,7 @@ public class MainWindow extends BorderPane {
 
             } catch (Exception e) {
                 ErrorHandler.showError("Ошибка загрузки",
+
                         "Не удалось загрузить модель " + file.getName(), e);
             }
         }
