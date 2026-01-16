@@ -34,9 +34,58 @@ public class Placement {
         t.setVector(new float[]{tx, ty, tz});
     }
 
-    public void rotateX(float rx) {
-
+    public void addScaleToX(float deltaX) {
+        if (s.getX() + deltaX > 0.1f) {
+            s.addInPlace(new Vector3f(deltaX, 0, 0));
+        }
     }
+
+    public void addScaleToY(float deltaY) {
+        if (s.getY() + deltaY > 0.1f) {
+            s.addInPlace(new Vector3f(0, deltaY, 0));
+        }
+    }
+
+    public void addScaleToZ(float deltaZ) {
+        if (s.getZ() + deltaZ > 0.1f) {
+            s.addInPlace(new Vector3f(0, 0, deltaZ));
+        }
+    }
+
+    public void addScale(float delta) {
+        if (s.getX() + delta > 0.1f && s.getY() + delta > 0.1f && s.getZ() + delta > 0.1f) {
+            s.addInPlace(new Vector3f(delta, delta, delta));
+        }
+    }
+
+    public void addRotationToX(float deltaX) {
+        r.addInPlace(new Vector3f(deltaX, 0, 0));
+    }
+
+    public void addRotationToY(float deltaY) {
+        r.addInPlace(new Vector3f(0, deltaY, 0));
+    }
+
+    public void addRotationToZ(float deltaZ) {
+        r.addInPlace(new Vector3f(0, 0, deltaZ));
+    }
+
+
+    public void addTranslationToX(float deltaX) {
+        t.addInPlace(new Vector3f(deltaX, 0, 0));
+    }
+
+    public void addTranslationToY(float deltaY) {
+        t.addInPlace(new Vector3f(0, deltaY, 0));
+    }
+
+    public void addTranslationToZ(float deltaZ) {
+        t.addInPlace(new Vector3f(0, 0, deltaZ));
+    }
+
+
+
+
 
     public void setPlacement(float sx, float sy, float sz, float rx, float ry, float rz, float tx, float ty, float tz) {
         this.s = new Vector3f(sx, sy, sz);
