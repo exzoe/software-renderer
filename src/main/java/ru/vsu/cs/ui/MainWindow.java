@@ -85,13 +85,16 @@ public class MainWindow extends BorderPane {
         MenuItem openModelItem = new MenuItem("Открыть модель...");
         openModelItem.setOnAction(e -> openModel());
 
-        MenuItem saveModelItem = new MenuItem("Сохранить модель...");
-        saveModelItem.setOnAction(e -> saveModel());
+        MenuItem saveModelItem = new MenuItem("Сохранить измененную...");
+        saveModelItem.setOnAction(e -> saveModel(true));
+
+        MenuItem saveModelOriginal = new MenuItem("Сохранить изначальную...");
+        saveModelOriginal.setOnAction(e -> saveModel(false));
 
         MenuItem exitItem = new MenuItem("Выход");
         exitItem.setOnAction(e -> System.exit(0));
 
-        fileMenu.getItems().addAll(openModelItem, saveModelItem, new SeparatorMenuItem(), exitItem);
+        fileMenu.getItems().addAll(openModelItem, saveModelItem, saveModelOriginal, new SeparatorMenuItem(), exitItem);
 
         Menu editMenu = new Menu("Правка");
 
@@ -529,7 +532,7 @@ public class MainWindow extends BorderPane {
         }
     }
 
-    private void saveModel() {
+    private void saveModel(boolean isSaveChanged) {
         if (currentModelContainer == null || currentModelContainer.getModel() == null) {
             ErrorHandler.showWarning("Сохранение", "Нет модели для сохранения");
             return;
@@ -545,7 +548,12 @@ public class MainWindow extends BorderPane {
         File file = fileChooser.showSaveDialog(null);
         if (file != null) {
             try {
-                ObjWriter.write(transformedModel, file.getAbsolutePath());
+                if (isSaveChanged) {
+                    ObjWriter.write(transformedModel, file.getAbsolutePath());
+                }
+                else {
+                    ObjWriter.write(currentModelContainer.getModel(), file.getAbsolutePath());
+                }
                 statusBar.setStatus("Сохранено: " + file.getName());
 
             } catch (Exception e) {
