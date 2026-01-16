@@ -128,16 +128,19 @@ public class MainWindow extends BorderPane {
         // Блок "Объекты"
         TitledPane objectsPane = createObjectsPane();
 
+        // Блок "Геометрия"
+        TitledPane geometryPane = createGeometryPane();
+
+        // Блок "Трансформации"
+        TitledPane transformPane = createTransformationsPane();
+
         // Блок "Камеры"
         TitledPane camerasPane = createCamerasPane();
 
         // Блок "Освещение"
         TitledPane lightingPane = createLightingPane();
 
-        // Блок "Трансформации"
-        TitledPane transformPane = createTransformationsPane();
-
-        sidebarContent.getChildren().addAll(objectsPane, camerasPane, lightingPane, transformPane);
+        sidebarContent.getChildren().addAll(objectsPane, geometryPane, transformPane, camerasPane, lightingPane);
 
         ScrollPane scrollPane = new ScrollPane(sidebarContent);
         scrollPane.setPrefWidth(310);
@@ -145,6 +148,26 @@ public class MainWindow extends BorderPane {
         scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
 
         return scrollPane;
+    }
+
+    private TitledPane createGeometryPane() {
+        GeometryEditorPanel geometryPanel = new GeometryEditorPanel();
+
+        // Привязываем к текущей модели
+        geometryPanel.setModelContainer(currentModelContainer);
+
+        // Обновляем при смене модели
+        modelsList.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
+            if (newVal != null) {
+                int selectedIndex = modelsList.getSelectionModel().getSelectedIndex();
+                if (selectedIndex >= 0 && selectedIndex < scene3D.getModelContainers().size()) {
+                    currentModelContainer = scene3D.getModelContainers().get(selectedIndex);
+                    geometryPanel.setModelContainer(currentModelContainer);
+                }
+            }
+        });
+
+        return new TitledPane("Геометрия", geometryPanel);
     }
 
     private TitledPane createObjectsPane() {
