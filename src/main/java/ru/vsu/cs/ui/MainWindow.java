@@ -1,7 +1,11 @@
 package ru.vsu.cs.ui;
 
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.geometry.HPos;
 import javafx.geometry.Pos;
+import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -9,14 +13,14 @@ import javafx.scene.layout.*;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.stage.FileChooser;
+import javafx.util.Duration;
 import ru.vsu.cs.Config;
 import ru.vsu.cs.core.Camera;
-import ru.vsu.cs.geometry.Placement;
 import ru.vsu.cs.utils.ErrorHandler;
 import ru.vsu.cs.core.RenderEngine;
 import ru.vsu.cs.core.Scene3D;
 import ru.vsu.cs.geometry.Model;
-import ru.vsu.cs.geometry.ModelContainer;
+import ru.vsu.cs.geometry.Placement;
 import ru.vsu.cs.io.ObjReader;
 import ru.vsu.cs.io.ObjWriter;
 
@@ -30,16 +34,14 @@ public class MainWindow extends BorderPane {
     private Canvas renderCanvas;
     private StatusBar statusBar;
     private ListView<String> modelsList;
+    private Placement currentPlacement = new Placement();
     private HashMap<KeyCode, Boolean> keys = new HashMap<>();
+    private Timeline inputTimeline;
 
     private Scene3D scene3D;
-    private ModelContainer currentModelContainer;
+    private Model currentModel;
     private Camera currentCamera;
 
-    // Поля для доступа к элементам трансформаций
-    private TextField scaleXField, scaleYField, scaleZField;
-    private TextField rotXField, rotYField, rotZField;
-    private TextField posXField, posYField, posZField;
 
     public MainWindow() {
         initializeComponents();
@@ -55,13 +57,12 @@ public class MainWindow extends BorderPane {
         statusBar = new StatusBar();
 
         scene3D = new Scene3D();
-        currentCamera = new Camera(Config.cameraPosition, Config.cameraTarget, Config.cameraFov,
-                (float) (renderCanvas.getWidth()/renderCanvas.getHeight()),
-                Config.cameraNearPlane, Config.cameraFarPlane);
+        currentCamera = new Camera(Config.cameraPosition, Config.cameraTarget, Config.cameraFov, (float) (renderCanvas.getWidth()/renderCanvas.getHeight()), Config.cameraNearPlane, Config.cameraFarPlane);
     }
 
     private void setupLayout() {
         this.setTop(menuBar);
+
         this.setLeft(sideBar);
 
         VBox centerBox = new VBox(renderCanvas);
@@ -73,6 +74,7 @@ public class MainWindow extends BorderPane {
 
     private MenuBar createMenuBar() {
         MenuBar menuBar = new MenuBar();
+        System.out.println(menuBar.getHeight());
 
         Menu fileMenu = new Menu("Файл");
 
@@ -149,18 +151,6 @@ public class MainWindow extends BorderPane {
         modelsList = new ListView<>();
         modelsList.setPrefHeight(120);
 
-        // Обработчик выбора модели
-        modelsList.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
-            if (newVal != null) {
-                int selectedIndex = modelsList.getSelectionModel().getSelectedIndex();
-                if (selectedIndex >= 0 && selectedIndex < scene3D.getModelContainers().size()) {
-                    currentModelContainer = scene3D.getModelContainers().get(selectedIndex);
-                    updateTransformFields();
-                    statusBar.setStatus("Выбрана модель: " + currentModelContainer.getName());
-                }
-            }
-        });
-
         HBox modelButtons = new HBox(5);
         modelButtons.setAlignment(Pos.CENTER);
 
@@ -191,12 +181,14 @@ public class MainWindow extends BorderPane {
         VBox camerasBox = new VBox(8);
         camerasBox.setStyle("-fx-padding: 8;");
 
+        // Список камер
         Label camerasLabel = new Label("Камеры:");
         ComboBox<String> camerasCombo = new ComboBox<>();
         camerasCombo.getItems().addAll("Камера 1", "Камера 2");
         camerasCombo.setValue("Камера 1");
         camerasCombo.setPrefWidth(250);
 
+        // Параметры камеры
         GridPane cameraParams = new GridPane();
         cameraParams.setHgap(5);
         cameraParams.setVgap(5);
@@ -212,6 +204,7 @@ public class MainWindow extends BorderPane {
 
         cameraParams.getColumnConstraints().addAll(labelCol, fieldCol);
 
+        // Позиция (eye)
         Label positionLabel = new Label("Позиция:");
         positionLabel.setMinWidth(85);
         cameraParams.add(positionLabel, 0, 0);
@@ -224,6 +217,7 @@ public class MainWindow extends BorderPane {
         eyeBox.setAlignment(Pos.CENTER_LEFT);
         cameraParams.add(eyeBox, 1, 0);
 
+        // Направление (target)
         Label directionLabel = new Label("Направление:");
         directionLabel.setMinWidth(85);
         cameraParams.add(directionLabel, 0, 1);
@@ -236,6 +230,7 @@ public class MainWindow extends BorderPane {
         targetBox.setAlignment(Pos.CENTER_LEFT);
         cameraParams.add(targetBox, 1, 1);
 
+        // Кнопки управления камерами
         HBox cameraButtons = new HBox(5);
         cameraButtons.setAlignment(Pos.CENTER);
         cameraButtons.setStyle("-fx-padding: 5 0 0 0;");
@@ -259,10 +254,12 @@ public class MainWindow extends BorderPane {
         VBox lightingBox = new VBox(8);
         lightingBox.setStyle("-fx-padding: 8;");
 
+        // Список источников света
         Label lightsLabel = new Label("Источники света:");
         ListView<String> lightsList = new ListView<>();
         lightsList.setPrefHeight(80);
 
+        // Параметры света
         GridPane lightParams = new GridPane();
         lightParams.setHgap(5);
         lightParams.setVgap(5);
@@ -290,6 +287,7 @@ public class MainWindow extends BorderPane {
         lightDirBox.setAlignment(Pos.CENTER_LEFT);
         lightParams.add(lightDirBox, 1, 0);
 
+        // Кнопки управления
         HBox lightButtons = new HBox(5);
         lightButtons.setAlignment(Pos.CENTER);
         lightButtons.setStyle("-fx-padding: 5 0 0 0;");
@@ -354,19 +352,19 @@ public class MainWindow extends BorderPane {
         scaleLabel.setPrefWidth(65);
         transformGrid.add(scaleLabel, 0, 1);
 
-        scaleXField = new TextField("1.0");
-        scaleXField.setPrefWidth(40);
-        scaleXField.setAlignment(Pos.CENTER);
-        scaleYField = new TextField("1.0");
-        scaleYField.setPrefWidth(40);
-        scaleYField.setAlignment(Pos.CENTER);
-        scaleZField = new TextField("1.0");
-        scaleZField.setPrefWidth(40);
-        scaleZField.setAlignment(Pos.CENTER);
+        TextField scaleX = new TextField("1.0");
+        scaleX.setPrefWidth(40);
+        scaleX.setAlignment(Pos.CENTER);
+        TextField scaleY = new TextField("1.0");
+        scaleY.setPrefWidth(40);
+        scaleY.setAlignment(Pos.CENTER);
+        TextField scaleZ = new TextField("1.0");
+        scaleZ.setPrefWidth(40);
+        scaleZ.setAlignment(Pos.CENTER);
 
-        transformGrid.add(scaleXField, 1, 1);
-        transformGrid.add(scaleYField, 2, 1);
-        transformGrid.add(scaleZField, 3, 1);
+        transformGrid.add(scaleX, 1, 1);
+        transformGrid.add(scaleY, 2, 1);
+        transformGrid.add(scaleZ, 3, 1);
 
         // Вращение
         Label rotationLabel = new Label("Вращение:");
@@ -374,19 +372,19 @@ public class MainWindow extends BorderPane {
         rotationLabel.setPrefWidth(65);
         transformGrid.add(rotationLabel, 0, 2);
 
-        rotXField = new TextField("0");
-        rotXField.setPrefWidth(40);
-        rotXField.setAlignment(Pos.CENTER);
-        rotYField = new TextField("0");
-        rotYField.setPrefWidth(40);
-        rotYField.setAlignment(Pos.CENTER);
-        rotZField = new TextField("0");
-        rotZField.setPrefWidth(40);
-        rotZField.setAlignment(Pos.CENTER);
+        TextField rotX = new TextField("0");
+        rotX.setPrefWidth(40);
+        rotX.setAlignment(Pos.CENTER);
+        TextField rotY = new TextField("0");
+        rotY.setPrefWidth(40);
+        rotY.setAlignment(Pos.CENTER);
+        TextField rotZ = new TextField("0");
+        rotZ.setPrefWidth(40);
+        rotZ.setAlignment(Pos.CENTER);
 
-        transformGrid.add(rotXField, 1, 2);
-        transformGrid.add(rotYField, 2, 2);
-        transformGrid.add(rotZField, 3, 2);
+        transformGrid.add(rotX, 1, 2);
+        transformGrid.add(rotY, 2, 2);
+        transformGrid.add(rotZ, 3, 2);
 
         // Позиция
         Label positionLabel = new Label("Позиция:");
@@ -394,19 +392,19 @@ public class MainWindow extends BorderPane {
         positionLabel.setPrefWidth(65);
         transformGrid.add(positionLabel, 0, 3);
 
-        posXField = new TextField("0");
-        posXField.setPrefWidth(40);
-        posXField.setAlignment(Pos.CENTER);
-        posYField = new TextField("0");
-        posYField.setPrefWidth(40);
-        posYField.setAlignment(Pos.CENTER);
-        posZField = new TextField("0");
-        posZField.setPrefWidth(40);
-        posZField.setAlignment(Pos.CENTER);
+        TextField posX = new TextField("0");
+        posX.setPrefWidth(40);
+        posX.setAlignment(Pos.CENTER);
+        TextField posY = new TextField("0");
+        posY.setPrefWidth(40);
+        posY.setAlignment(Pos.CENTER);
+        TextField posZ = new TextField("0");
+        posZ.setPrefWidth(40);
+        posZ.setAlignment(Pos.CENTER);
 
-        transformGrid.add(posXField, 1, 3);
-        transformGrid.add(posYField, 2, 3);
-        transformGrid.add(posZField, 3, 3);
+        transformGrid.add(posX, 1, 3);
+        transformGrid.add(posY, 2, 3);
+        transformGrid.add(posZ, 3, 3);
 
         ColumnConstraints labelCol = new ColumnConstraints();
         labelCol.setMinWidth(70);
@@ -429,9 +427,9 @@ public class MainWindow extends BorderPane {
         applyTransformBtn.setPrefWidth(100);
         applyTransformBtn.setMinWidth(100);
         applyTransformBtn.setOnAction(e -> applyTransformations(
-                scaleXField.getText(), scaleYField.getText(), scaleZField.getText(),
-                rotXField.getText(), rotYField.getText(), rotZField.getText(),
-                posXField.getText(), posYField.getText(), posZField.getText()
+                scaleX.getText(), scaleY.getText(), scaleZ.getText(),
+                rotX.getText(), rotY.getText(), rotZ.getText(),
+                posX.getText(), posY.getText(), posZ.getText()
         ));
 
         Button recalcNormalsBtn = new Button("Нормали");
@@ -446,6 +444,8 @@ public class MainWindow extends BorderPane {
         return new TitledPane("Трансформации", transformBox);
     }
 
+
+
     private void openModel() {
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle("Открыть OBJ файл");
@@ -458,14 +458,10 @@ public class MainWindow extends BorderPane {
             try {
                 String content = Files.readString(file.toPath());
                 Model loadedModel = ObjReader.read(content);
-
                 scene3D.addModel(loadedModel);
-
-                java.util.ArrayList<ModelContainer> containers = scene3D.getModelContainers();
-                currentModelContainer = containers.get(containers.size() - 1);
+                currentModel = loadedModel;
 
                 updateModelsList();
-                updateTransformFields();
 
                 statusBar.setStatus("Загружено: " + file.getName() +
                         " (Вершин: " + loadedModel.vertices.size() +
@@ -481,7 +477,7 @@ public class MainWindow extends BorderPane {
     }
 
     private void saveModel() {
-        if (currentModelContainer == null || currentModelContainer.getModel() == null) {
+        if (currentModel == null) {
             ErrorHandler.showWarning("Сохранение", "Нет модели для сохранения");
             return;
         }
@@ -491,12 +487,12 @@ public class MainWindow extends BorderPane {
         fileChooser.getExtensionFilters().add(
                 new FileChooser.ExtensionFilter("OBJ Files", "*.obj")
         );
-        fileChooser.setInitialFileName(currentModelContainer.getName() + ".obj");
+        fileChooser.setInitialFileName("model.obj");
 
         File file = fileChooser.showSaveDialog(null);
         if (file != null) {
             try {
-                ObjWriter.write(currentModelContainer.getModel(), file.getAbsolutePath());
+                ObjWriter.write(currentModel, file.getAbsolutePath());
                 statusBar.setStatus("Сохранено: " + file.getName());
 
             } catch (Exception e) {
@@ -511,52 +507,62 @@ public class MainWindow extends BorderPane {
     }
 
     private void deleteSelected() {
+        // TODO: Реализовать удаление выделенного объекта
         showAlert("Info", "Delete Selected", "Функция удаления выделенного объекта будет реализована позже");
     }
 
     private void toggleWireframe(boolean enabled) {
+        // TODO: Переключение режима отрисовки сетки
         showAlert("Info", "Wireframe", "Режим сетки: " + (enabled ? "включен" : "выключен"));
         render();
     }
 
     private void toggleTexture(boolean enabled) {
+        // TODO: Переключение режима текстуры
         showAlert("Info", "Texture", "Текстура: " + (enabled ? "включена" : "выключена"));
         render();
     }
 
     private void toggleLighting(boolean enabled) {
+        // TODO: Переключение режима освещения
         showAlert("Info", "Lighting", "Освещение: " + (enabled ? "включено" : "выключено"));
         render();
     }
 
     private void addTextureToModel() {
+        // TODO: Добавление текстуры к модели
         showAlert("Info", "Add Texture", "Добавление текстуры будет реализовано позже");
     }
 
     private void removeTextureFromModel() {
+        // TODO: Удаление текстуры с модели
         showAlert("Info", "Remove Texture", "Удаление текстуры будет реализовано позже");
     }
 
     private void addCamera() {
+        // TODO: Добавление новой камеры
         showAlert("Info", "Add Camera", "Добавление камеры будет реализовано позже");
     }
 
     private void removeCamera() {
+        // TODO: Удаление камеры
         showAlert("Info", "Remove Camera", "Удаление камеры будет реализовано позже");
     }
 
     private void addLightSource() {
+        // TODO: Добавление источника света
         showAlert("Info", "Add Light", "Добавление источника света будет реализовано позже");
     }
 
     private void removeLightSource() {
+        // TODO: Удаление источника света
         showAlert("Info", "Remove Light", "Удаление источника света будет реализовано позже");
     }
 
     private void applyTransformations(String scaleX, String scaleY, String scaleZ,
                                       String rotX, String rotY, String rotZ,
                                       String posX, String posY, String posZ) {
-        if (currentModelContainer == null) {
+        if (currentModel == null) {
             ErrorHandler.showWarning("Трансформации", "Нет выделенной модели");
             return;
         }
@@ -574,12 +580,10 @@ public class MainWindow extends BorderPane {
             float py = Float.parseFloat(posY);
             float pz = Float.parseFloat(posZ);
 
-            // Применяем трансформации к Placement текущего ModelContainer
-            currentModelContainer.getPlacement().setPlacement(sx, sy, sz, rx, ry, rz, px, py, pz);
+            // TODO: Нужно сохранять Placement для каждой модели
+            currentPlacement.setPlacement(sx,  sy, sz, rx, ry, rz, px, py, pz);
             render();
-
-            statusBar.setStatus("Трансформации применены к '" + currentModelContainer.getName() +
-                    "': S(" + sx + "," + sy + "," + sz +
+            statusBar.setStatus("Трансформации применены: S(" + sx + "," + sy + "," + sz +
                     ") R(" + rx + "," + ry + "," + rz +
                     ") P(" + px + "," + py + "," + pz + ")");
 
@@ -589,6 +593,7 @@ public class MainWindow extends BorderPane {
     }
 
     private void recalculateNormals() {
+        // TODO: Пересчет нормалей модели
         showAlert("Info", "Recalculate Normals", "Пересчет нормалей будет реализован позже");
     }
 
@@ -596,17 +601,14 @@ public class MainWindow extends BorderPane {
         GraphicsContext gc = renderCanvas.getGraphicsContext2D();
         gc.clearRect(0, 0, renderCanvas.getWidth(), renderCanvas.getHeight());
 
-        if (scene3D != null && !scene3D.getModelContainers().isEmpty()) {
+        if (scene3D != null && !scene3D.getModels().isEmpty()) {
             RenderEngine.renderAxes(gc, currentCamera,
                     (int)renderCanvas.getWidth(),
                     (int)renderCanvas.getHeight());
-
-            // Рендерим все ModelContainer с их собственными Placement
-            for (ModelContainer container : scene3D.getModelContainers()) {
-                RenderEngine.renderModel(gc, currentCamera, container.getModel(),
+            for (Model model : scene3D.getModels()) {
+                RenderEngine.renderModel(gc, currentCamera, model,
                         (int)renderCanvas.getWidth(),
-                        (int)renderCanvas.getHeight(),
-                        container.getPlacement());
+                        (int)renderCanvas.getHeight(), currentPlacement);
             }
         } else {
             RenderEngine.renderAxes(gc, currentCamera,
@@ -616,6 +618,7 @@ public class MainWindow extends BorderPane {
     }
 
     private void setupEventHandlers() {
+        // Обработка изменения размера окна
         this.widthProperty().addListener((obs, oldVal, newVal) -> {
             renderCanvas.setWidth(newVal.doubleValue() - 350);
             currentCamera.setAspectRatio(getAspectRatio());
@@ -631,35 +634,87 @@ public class MainWindow extends BorderPane {
     }
 
     private void setupKeyboardHandlers() {
-        this.setFocusTraversable(true);
-        this.requestFocus();
+        Platform.runLater(() -> {
+            Scene scene = this.getScene();
+            if (scene == null) return;
 
-        this.setOnKeyPressed(keyEvent -> {
-            KeyCode code = keyEvent.getCode();
-            keys.put(code, true);
-            handleKeyEvent(keyEvent);
-        });
+            scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
 
-        this.setOnKeyReleased(keyEvent -> {
-            KeyCode code = keyEvent.getCode();
-            keys.put(code, false);
+                KeyCode code = event.getCode();
+                keys.put(code, true);
+                startInputLoop();
+                event.consume();
+            });
+
+            scene.addEventFilter(KeyEvent.KEY_RELEASED, event -> {
+                KeyCode code = event.getCode();
+                keys.put(code, false);
+                stopInputLoopIfNeeded();
+                event.consume();
+            });
         });
     }
 
-    private void handleKeyEvent(KeyEvent e) {
-        if (keys.getOrDefault(KeyCode.ALT, false)) {
-            if (keys.getOrDefault(KeyCode.X, false)) {
-                currentCamera.lookAtX();
-            }
-            else if (keys.getOrDefault(KeyCode.Y, false)) {
-                currentCamera.lookAtY();
-            }
-            else if (keys.getOrDefault(KeyCode.Z, false)) {
-                currentCamera.lookAtZ();
-            }
-            render();
+    private void startInputLoop() {
+        if (inputTimeline != null) return;
+
+        inputTimeline = new Timeline(
+                new KeyFrame(Duration.millis(16), e -> handleKeyEvent()) // ~60 FPS
+        );
+        inputTimeline.setCycleCount(Timeline.INDEFINITE);
+        inputTimeline.play();
+    }
+
+    private void stopInputLoopIfNeeded() {
+        if (inputTimeline != null) {
+            inputTimeline.stop();
+            inputTimeline = null;
         }
     }
+
+    private void handleKeyEvent() {
+        if (currentModel == null) return;
+
+        float delta = Config.placementScaleDelta;
+
+        boolean scale = keys.getOrDefault(KeyCode.S, false);
+        boolean rotate = keys.getOrDefault(KeyCode.R, false);
+        boolean translate = keys.getOrDefault(KeyCode.T, false);
+
+        int dir = 0;
+        if (keys.getOrDefault(KeyCode.UP, false)) dir = 1;
+        if (keys.getOrDefault(KeyCode.DOWN, false)) dir = -1;
+
+        if (dir == 0) return;
+
+        // SCALE
+        if (scale) {
+            if (!keys.getOrDefault(KeyCode.X, false) && !keys.getOrDefault(KeyCode.Y, false) && !keys.getOrDefault(KeyCode.Z, false)) currentPlacement.addScale(dir * delta);
+            if (keys.getOrDefault(KeyCode.X, false)) currentPlacement.addScaleToX(dir * delta);
+            if (keys.getOrDefault(KeyCode.Y, false)) currentPlacement.addScaleToY(dir * delta);
+            if (keys.getOrDefault(KeyCode.Z, false)) currentPlacement.addScaleToZ(dir * delta);
+        }
+
+        // ROTATE
+        if (rotate) {
+            float rotDelta = Config.placementRotationDelta;
+            if (keys.getOrDefault(KeyCode.X, false)) currentPlacement.addRotationToX(dir * rotDelta);
+            if (keys.getOrDefault(KeyCode.Y, false)) currentPlacement.addRotationToY(dir * rotDelta);
+            if (keys.getOrDefault(KeyCode.Z, false)) currentPlacement.addRotationToZ(dir * rotDelta);
+        }
+
+        // TRANSLATE
+        if (translate) {
+            float moveDelta = Config.placementTranslationDelta;
+            if (keys.getOrDefault(KeyCode.X, false)) currentPlacement.addTranslationToX(dir * moveDelta);
+            if (keys.getOrDefault(KeyCode.Y, false)) currentPlacement.addTranslationToY(dir * moveDelta);
+            if (keys.getOrDefault(KeyCode.Z, false)) currentPlacement.addTranslationToZ(dir * moveDelta);
+        }
+
+        render();
+    }
+
+
 
     private void setupMouseHandlers() {
         final double[] dragStartX = {0};
@@ -734,94 +789,27 @@ public class MainWindow extends BorderPane {
     }
 
     private void updateModelsList() {
+        System.out.println("DEBUG: Updating models list. Models in scene: " + scene3D.getModels().size());
+
         modelsList.getItems().clear();
-        for (ModelContainer container : scene3D.getModelContainers()) {
-            Model model = container.getModel();
-            String item = container.getName() + ": " +
-                    model.vertices.size() + " вершин, " +
-                    model.polygons.size() + " полигонов";
+        for (Model model : scene3D.getModels()) {
+            String item = "Model: " + model.vertices.size() + " vertices, " +
+                    model.polygons.size() + " polygons";
             modelsList.getItems().add(item);
+            System.out.println("DEBUG: Added to list: " + item);
         }
 
-        if (!modelsList.getItems().isEmpty()) {
-            modelsList.getSelectionModel().select(modelsList.getItems().size() - 1);
-        }
-    }
-
-    private void updateTransformFields() {
-        if (currentModelContainer != null && currentModelContainer.getPlacement() != null) {
-            Placement placement = currentModelContainer.getPlacement();
-
-            try {
-
-                scaleXField.setText(formatFloat(placement.getScaleX(), 2));
-                scaleYField.setText(formatFloat(placement.getScaleY(), 2));
-                scaleZField.setText(formatFloat(placement.getScaleZ(), 2));
-
-                rotXField.setText(formatFloat(placement.getRotationX(), 1));
-                rotYField.setText(formatFloat(placement.getRotationY(), 1));
-                rotZField.setText(formatFloat(placement.getRotationZ(), 1));
-
-                posXField.setText(formatFloat(placement.getPositionX(), 2));
-                posYField.setText(formatFloat(placement.getPositionY(), 2));
-                posZField.setText(formatFloat(placement.getPositionZ(), 2));
-
-                statusBar.setStatus("Загружены трансформации модели: " +
-                        currentModelContainer.getName());
-
-            } catch (Exception e) {
-                resetTransformFields();
-                ErrorHandler.showError("Ошибка обновления",
-                        "Не удалось обновить поля трансформаций", e);
-            }
-        } else {
-            resetTransformFields();
-            if (scene3D.getModelContainers().isEmpty()) {
-                statusBar.setStatus("Нет загруженных моделей");
-            } else {
-                statusBar.setStatus("Выберите модель для редактирования трансформаций");
-            }
-        }
-    }
-
-    // Вспомогательный метод для форматирования чисел
-    private String formatFloat(float value, int decimalPlaces) {
-        if (Math.abs(value) < 0.0001f) {
-            value = 0.0f; // Чтобы избежать -0.0
-        }
-
-        String format = "%." + decimalPlaces + "f";
-        return String.format(format, value).replace(",", ".");
-    }
-
-    private void resetTransformFields() {
-        scaleXField.setText("1.00");
-        scaleYField.setText("1.00");
-        scaleZField.setText("1.00");
-
-        rotXField.setText("0.0");
-        rotYField.setText("0.0");
-        rotZField.setText("0.0");
-
-        posXField.setText("0.00");
-        posYField.setText("0.00");
-        posZField.setText("0.00");
+        System.out.println("DEBUG: List now has " + modelsList.getItems().size() + " items");
     }
 
     private void removeSelectedModel() {
         int selectedIndex = modelsList.getSelectionModel().getSelectedIndex();
-        if (selectedIndex >= 0 && selectedIndex < scene3D.getModelContainers().size()) {
-            ModelContainer containerToRemove = scene3D.getModelContainers().get(selectedIndex);
-            scene3D.removeModelContainer(containerToRemove);
-
-            if (currentModelContainer == containerToRemove) {
-                currentModelContainer = null;
-                updateTransformFields();
-            }
-
+        if (selectedIndex >= 0 && selectedIndex < scene3D.getModels().size()) {
+            Model modelToRemove = scene3D.getModels().get(selectedIndex);
+            scene3D.removeModel(modelToRemove);
             updateModelsList();
             render();
-            statusBar.setStatus("Модель удалена: " + containerToRemove.getName());
+            statusBar.setStatus("Модель удалена");
         } else {
             ErrorHandler.showWarning("Удаление", "Выберите модель для удаления");
         }
@@ -829,8 +817,6 @@ public class MainWindow extends BorderPane {
 
     private void clearAllModels() {
         scene3D.clear();
-        currentModelContainer = null;
-        updateTransformFields();
         updateModelsList();
         render();
         statusBar.setStatus("Все модели удалены");
