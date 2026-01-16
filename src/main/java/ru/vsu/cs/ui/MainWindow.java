@@ -506,7 +506,7 @@ public class MainWindow extends BorderPane {
         if (file != null) {
             try {
                 String content = Files.readString(file.toPath());
-                Model loadedModel = ObjReader.read(content);
+                Model loadedModel = ObjReader.readAndTriangulate(content);
 
                 scene3D.addModel(loadedModel);
 

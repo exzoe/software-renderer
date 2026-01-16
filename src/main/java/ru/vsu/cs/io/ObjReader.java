@@ -4,6 +4,7 @@ import ru.vsu.cs.geometry.Model;
 import ru.vsu.cs.geometry.Polygon;
 import ru.vsu.cs.math.Vector2f;
 import ru.vsu.cs.math.Vector3f;
+import ru.vsu.cs.geometry.TriangulatedModel;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -43,6 +44,12 @@ public class ObjReader {
 
 		return result;
 	}
+
+	public static Model readAndTriangulate(String fileContent) {
+		Model model = read(fileContent);
+		return new TriangulatedModel(model);
+	}
+
 
 	public static Vector3f parseVertex(final ArrayList<String> wordsInLineWithoutToken, int lineInd) {
 		try {
