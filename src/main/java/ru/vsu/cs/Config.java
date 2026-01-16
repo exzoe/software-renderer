@@ -8,9 +8,4 @@ public class Config {
     public static float cameraFov = 1.0f;
     public static float cameraNearPlane = 0.1f;
     public static float cameraFarPlane = 300.0f;
-
-
-    public static final float placementRotationDelta = 0.05f;
-    public static final float placementTranslationDelta = 0.2f;
-    public static float placementScaleDelta = 0.1f;
 }
