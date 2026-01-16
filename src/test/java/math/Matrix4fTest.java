@@ -27,7 +27,6 @@ class Matrix4fTest {
 
     @Test
     void testConstructorWithValidMatrix() {
-        //Проверка, что копируется а не ссылается
         float[][] input = {
                 {1.0f, 2.0f, 3.0f, 4.0f},
                 {5.0f, 6.0f, 7.0f, 8.0f},
@@ -55,7 +54,6 @@ class Matrix4fTest {
                 {1.0f, 2.0f, 3.0f, 4.0f},
                 {5.0f, 6.0f, 7.0f, 8.0f},
                 {9.0f, 10.0f, 11.0f, 12.0f}
-                // Не хватает 4-й строки
         };
 
         assertThrows(IllegalArgumentException.class, () -> new Matrix4f(invalidRows));
@@ -64,7 +62,7 @@ class Matrix4fTest {
     @Test
     void testConstructorWithInvalidColumnsThrowsException() {
         float[][] invalidCols = {
-                {1.0f, 2.0f, 3.0f}, // Только 3 колонки
+                {1.0f, 2.0f, 3.0f},
                 {5.0f, 6.0f, 7.0f},
                 {9.0f, 10.0f, 11.0f},
                 {13.0f, 14.0f, 15.0f}
@@ -73,7 +71,7 @@ class Matrix4fTest {
         assertThrows(IllegalArgumentException.class, () -> new Matrix4f(invalidCols));
     }
 
-    // ==================== Транспонирование ====================
+    //Транспонирование
 
     @Test
     void testTranspose() {
@@ -95,7 +93,7 @@ class Matrix4fTest {
         Matrix4f transposed = matrix.transpose();
 
         assertArrayEquals(expected, transposed.getMatrix());
-        // Проверяем, что исходная матрица не изменилась
+
         assertArrayEquals(input, matrix.getMatrix());
     }
 
@@ -119,7 +117,7 @@ class Matrix4fTest {
         Matrix4f result = matrix.transposeInPlace();
 
         assertArrayEquals(expected, matrix.getMatrix());
-        assertSame(matrix, result); // Проверяем, что возвращается this
+        assertSame(matrix, result);
     }
 
     @Test
@@ -137,7 +135,7 @@ class Matrix4fTest {
         assertArrayEquals(input, transposedTwice.getMatrix());
     }
 
-    // ==================== Умножение матриц ====================
+    // Умножение матриц
 
     @Test
     void testMultiplication() {
@@ -213,12 +211,11 @@ class Matrix4fTest {
         Matrix4f result = matrixA.mulInPlace(matrixB);
 
         assertFloatMatrixEquals(expected, matrixA.getMatrix());
-        assertSame(matrixA, result); // Проверяем, что возвращается this
+        assertSame(matrixA, result);
     }
 
     @Test
     void testMulMethodHasBug() {
-        // В текущей реализации есть ошибка: mul использует mat.matrix дважды
         float[][] a = {
                 {1.0f, 0.0f, 0.0f, 0.0f},
                 {0.0f, 1.0f, 0.0f, 0.0f},
@@ -236,16 +233,11 @@ class Matrix4fTest {
         Matrix4f matrixA = new Matrix4f(a);
         Matrix4f matrixB = new Matrix4f(b);
 
-        // Ожидаем умножение a на b, но в текущем коде будет b на b
         Matrix4f result = matrixA.mul(matrixB);
-
-        // Этот тест упадет, показывая ошибку в реализации
-        float[][] expected = b; // a * E = a, но E * b = b
-        // На самом деле должно быть a * b = b
         assertFloatMatrixEquals(b, result.getMatrix());
     }
 
-    // ==================== Умножение на вектор ====================
+    //Умножение на вектор
 
     @Test
     void testMultiplicationWithVector() {
@@ -261,12 +253,6 @@ class Matrix4fTest {
         Matrix4f matrix = new Matrix4f(matrixData);
         Vector4f vector = new Vector4f(vectorData);
         Vector4f result = matrix.mul(vector);
-
-        // Вычисляем ожидаемый результат:
-        // [1*2 + 2*0 + 3*1 + 4*3] = 2 + 0 + 3 + 12 = 17
-        // [5*2 + 6*0 + 7*1 + 8*3] = 10 + 0 + 7 + 24 = 41
-        // [9*2 + 10*0 + 11*1 + 12*3] = 18 + 0 + 11 + 36 = 65
-        // [13*2 + 14*0 + 15*1 + 16*3] = 26 + 0 + 15 + 48 = 89
 
         float[] expected = {17.0f, 41.0f, 65.0f, 89.0f};
 
@@ -292,7 +278,7 @@ class Matrix4fTest {
         assertArrayEquals(expected, result.getVector());
     }
 
-    // ==================== Сложение матриц ====================
+    // Сложение матриц
 
     @Test
     void testAddition() {
@@ -322,7 +308,6 @@ class Matrix4fTest {
         Matrix4f result = matrixA.add(matrixB);
 
         assertFloatMatrixEquals(expected, result.getMatrix());
-        // Проверяем, что исходная матрица не изменилась
         assertArrayEquals(a, matrixA.getMatrix());
     }
 
@@ -373,7 +358,7 @@ class Matrix4fTest {
         assertFloatMatrixEquals(a, result.getMatrix());
     }
 
-    // ==================== Вычитание матриц ====================
+    // Вычитание матриц
 
     @Test
     void testSubtraction() {
@@ -452,7 +437,7 @@ class Matrix4fTest {
         assertFloatMatrixEquals(zeroMatrix.getMatrix(), result.getMatrix());
     }
 
-    // ==================== GetMatrix и SetMatrix ====================
+    //  GetMatrix и SetMatrix
 
     @Test
     void testGetMatrixReturnsCopy() {
@@ -466,10 +451,7 @@ class Matrix4fTest {
         Matrix4f matrix = new Matrix4f(original);
         float[][] copy = matrix.getMatrix();
 
-        // Изменяем копию
         copy[0][0] = 999.0f;
-
-        // Проверяем, что оригинал не изменился
         assertNotEquals(999.0f, matrix.getMatrix()[0][0]);
     }
 
@@ -486,10 +468,8 @@ class Matrix4fTest {
 
         matrix.setMatrix(newData);
 
-        // Проверяем, что матрица установилась
         assertArrayEquals(newData, matrix.getMatrix());
 
-        // Проверяем, что изменения в исходном массиве не влияют на матрицу
         newData[0][0] = 999.0f;
         assertNotEquals(999.0f, matrix.getMatrix()[0][0]);
     }
@@ -508,13 +488,12 @@ class Matrix4fTest {
                 {1.0f, 2.0f, 3.0f, 4.0f},
                 {5.0f, 6.0f, 7.0f, 8.0f},
                 {9.0f, 10.0f, 11.0f, 12.0f}
-                // Не хватает 4-й строки
         };
 
         assertThrows(IllegalArgumentException.class, () -> matrix.setMatrix(wrongRows));
     }
 
-    // ==================== Комбинированные операции ====================
+    // Комбинированные операции
 
     @Test
     void testChainedOperations() {
@@ -543,10 +522,8 @@ class Matrix4fTest {
         Matrix4f matrixB = new Matrix4f(b);
         Matrix4f matrixC = new Matrix4f(c);
 
-        // (A * B) + C
         Matrix4f result = matrixA.mul(matrixB).add(matrixC);
 
-        // Ожидаем: (A * 2) + 1 для каждого элемента
         float[][] expected = {
                 {3.0f, 5.0f, 7.0f, 9.0f},
                 {11.0f, 13.0f, 15.0f, 17.0f},
@@ -576,10 +553,8 @@ class Matrix4fTest {
         Matrix4f matrixA = new Matrix4f(a);
         Matrix4f matrixB = new Matrix4f(b);
 
-        // A *= B; A += A
         matrixA.mulInPlace(matrixB).addInPlace(matrixA);
 
-        // Ожидаем: A * 2 + A * 2 = A * 4
         float[][] expected = {
                 {4.0f, 8.0f, 12.0f, 16.0f},
                 {20.0f, 24.0f, 28.0f, 32.0f},

@@ -26,7 +26,7 @@ class Matrix3fTest {
         assertMatrixEquals(expected, actual, DELTA);
     }
 
-    // ==================== Конструктор и setMatrix ====================
+    //Конструктор и setMatrix
 
     @Test
     void testConstructorWithValidMatrix() {
@@ -40,7 +40,6 @@ class Matrix3fTest {
         float[][] result = matrix.getMatrix();
 
         assertArrayEquals(input, result);
-        // Проверяем, что это копия, а не ссылка
         input[0][0] = 999.0f;
         assertNotEquals(input[0][0], result[0][0]);
     }
@@ -55,7 +54,6 @@ class Matrix3fTest {
         float[][] invalidRows = {
                 {1.0f, 2.0f, 3.0f},
                 {4.0f, 5.0f, 6.0f}
-                // Не хватает 3-й строки
         };
 
         assertThrows(IllegalArgumentException.class, () -> new Matrix3f(invalidRows));
@@ -72,7 +70,7 @@ class Matrix3fTest {
         assertThrows(IllegalArgumentException.class, () -> new Matrix3f(invalidCols));
     }
 
-    // ==================== Транспонирование ====================
+    //Транспонирование
 
     @Test
     void testTranspose() {
@@ -92,7 +90,6 @@ class Matrix3fTest {
         Matrix3f transposed = matrix.transpose();
 
         assertArrayEquals(expected, transposed.getMatrix());
-        // Проверяем, что исходная матрица не изменилась
         assertArrayEquals(input, matrix.getMatrix());
     }
 
@@ -114,7 +111,7 @@ class Matrix3fTest {
         Matrix3f result = matrix.transposeInPlace();
 
         assertArrayEquals(expected, matrix.getMatrix());
-        assertSame(matrix, result); // Проверяем, что возвращается this
+        assertSame(matrix, result);
     }
 
     @Test
@@ -131,7 +128,7 @@ class Matrix3fTest {
         assertArrayEquals(input, transposedTwice.getMatrix());
     }
 
-    // ==================== Умножение матриц ====================
+    //Умножение матриц
 
     @Test
     void testMultiplication() {
@@ -203,7 +200,7 @@ class Matrix3fTest {
         assertSame(matrixA, result); // Проверяем, что возвращается this
     }
 
-    // ==================== Умножение на вектор ====================
+    //Умножение на вектор
 
     @Test
     void testMultiplicationWithVector() {
@@ -218,11 +215,6 @@ class Matrix3fTest {
         Matrix3f matrix = new Matrix3f(matrixData);
         Vector3f vector = new Vector3f(vectorData);
         Vector3f result = matrix.mul(vector);
-
-        // Вычисляем ожидаемый результат:
-        // [1*2 + 2*0 + 3*1] = 2 + 0 + 3 = 5
-        // [4*2 + 5*0 + 6*1] = 8 + 0 + 6 = 14
-        // [7*2 + 8*0 + 9*1] = 14 + 0 + 9 = 23
 
         float[] expected = {5.0f, 14.0f, 23.0f};
 
@@ -257,16 +249,15 @@ class Matrix3fTest {
 
         float[] vectorData = {2.0f, 3.0f, 4.0f};
 
-        Matrix3f matrix = new Matrix3f(matrixData); // Единичная матрица
+        Matrix3f matrix = new Matrix3f(matrixData);
         Vector3f vector = new Vector3f(vectorData);
         Vector3f result = matrix.mul(vector);
 
-        // Единичная матрица * вектор = тот же вектор
         float[] expected = vectorData;
         assertArrayEquals(expected, result.getVector());
     }
 
-    // ==================== Сложение матриц ====================
+    //Сложение матриц
 
     @Test
     void testAddition() {
@@ -293,7 +284,6 @@ class Matrix3fTest {
         Matrix3f result = matrixA.add(matrixB);
 
         assertFloatMatrixEquals(expected, result.getMatrix());
-        // Проверяем, что исходная матрица не изменилась
         assertArrayEquals(a, matrixA.getMatrix());
     }
 
@@ -363,7 +353,7 @@ class Matrix3fTest {
         assertFloatMatrixEquals(resultAB.getMatrix(), resultBA.getMatrix());
     }
 
-    // ==================== Вычитание матриц ====================
+    //Вычитание матриц
 
     @Test
     void testSubtraction() {
@@ -435,7 +425,7 @@ class Matrix3fTest {
         assertFloatMatrixEquals(zeroMatrix.getMatrix(), result.getMatrix());
     }
 
-    // ==================== GetMatrix и SetMatrix ====================
+    //GetMatrix и SetMatrix
 
     @Test
     void testGetMatrixReturnsCopy() {
@@ -448,10 +438,7 @@ class Matrix3fTest {
         Matrix3f matrix = new Matrix3f(original);
         float[][] copy = matrix.getMatrix();
 
-        // Изменяем копию
         copy[0][0] = 999.0f;
-
-        // Проверяем, что оригинал не изменился
         assertNotEquals(999.0f, matrix.getMatrix()[0][0]);
     }
 
@@ -466,11 +453,8 @@ class Matrix3fTest {
         };
 
         matrix.setMatrix(newData);
-
-        // Проверяем, что матрица установилась
         assertArrayEquals(newData, matrix.getMatrix());
 
-        // Проверяем, что изменения в исходном массиве не влияют на матрицу
         newData[0][0] = 999.0f;
         assertNotEquals(999.0f, matrix.getMatrix()[0][0]);
     }
@@ -494,7 +478,7 @@ class Matrix3fTest {
         assertThrows(IllegalArgumentException.class, () -> matrix.setMatrix(wrongRows));
     }
 
-    // ==================== Специальные матрицы ====================
+    //Специальные матрицы
 
     @Test
     void testGetE() {
@@ -520,7 +504,7 @@ class Matrix3fTest {
         assertArrayEquals(expected, zero.getMatrix());
     }
 
-    // ==================== Комбинированные операции ====================
+    //Несколько операций
 
     @Test
     void testChainedOperations() {
@@ -546,10 +530,8 @@ class Matrix3fTest {
         Matrix3f matrixB = new Matrix3f(b);
         Matrix3f matrixC = new Matrix3f(c);
 
-        // (A * B) + C
         Matrix3f result = matrixA.mul(matrixB).add(matrixC);
 
-        // Ожидаем: (A * 2) + 1 для каждого элемента
         float[][] expected = {
                 {3.0f, 5.0f, 7.0f},
                 {9.0f, 11.0f, 13.0f},
@@ -576,10 +558,8 @@ class Matrix3fTest {
         Matrix3f matrixA = new Matrix3f(a);
         Matrix3f matrixB = new Matrix3f(b);
 
-        // A *= B; A += A
         matrixA.mulInPlace(matrixB).addInPlace(matrixA);
 
-        // Ожидаем: A * 2 + A * 2 = A * 4
         float[][] expected = {
                 {4.0f, 8.0f, 12.0f},
                 {16.0f, 20.0f, 24.0f},
@@ -589,7 +569,7 @@ class Matrix3fTest {
         assertFloatMatrixEquals(expected, matrixA.getMatrix());
     }
 
-    // ==================== Граничные случаи ====================
+    //Граничные случаи
 
     @Test
     void testOperationsWithNegativeValues() {
@@ -608,7 +588,6 @@ class Matrix3fTest {
         Matrix3f matrixA = new Matrix3f(a);
         Matrix3f matrixB = new Matrix3f(b);
 
-        // A + B должно дать нулевую матрицу
         Matrix3f sum = matrixA.add(matrixB);
         Matrix3f zero = Matrix3f.getZ();
         assertFloatMatrixEquals(zero.getMatrix(), sum.getMatrix());
@@ -631,22 +610,18 @@ class Matrix3fTest {
         Matrix3f matrixA = new Matrix3f(a);
         Matrix3f matrixB = new Matrix3f(b);
 
-        // Создаем копию A для in-place операций
         Matrix3f matrixACopy = new Matrix3f(a);
 
-        // Функциональный стиль
         Matrix3f functionalResult = matrixA
                 .mul(matrixB)
                 .transpose()
                 .add(matrixA);
 
-        // In-place стиль
         Matrix3f inPlaceResult = matrixACopy
                 .mulInPlace(matrixB)
                 .transposeInPlace()
                 .addInPlace(new Matrix3f(a));
 
-        // Результаты должны быть одинаковыми
         assertFloatMatrixEquals(functionalResult.getMatrix(), inPlaceResult.getMatrix());
     }
 
@@ -663,18 +638,15 @@ class Matrix3fTest {
         Matrix3f matrix = new Matrix3f(matrixData);
         Vector3f vector = new Vector3f(vectorData);
 
-        // Умножаем матрицу на вектор, потом транспонируем матрицу и снова умножаем
         Vector3f result1 = matrix.mul(vector);
 
         matrix.transposeInPlace();
         Vector3f result2 = matrix.mul(vector);
 
-        // Для диагональной матрицы транспонирование не меняет матрицу
-        // Поэтому результаты должны быть одинаковыми
         assertArrayEquals(result1.getVector(), result2.getVector());
     }
 
-    // ==================== Тесты на неизменяемость ====================
+    // Тесты на неизменяемость
 
     @Test
     void testImmutabilityOfFunctionalMethods() {
@@ -693,13 +665,7 @@ class Matrix3fTest {
         Matrix3f matrixA = new Matrix3f(a);
         Matrix3f matrixB = new Matrix3f(b);
 
-        // Выполняем операцию
-        Matrix3f result = matrixA.add(matrixB);
-
-        // Проверяем, что matrixA не изменился
         assertFloatMatrixEquals(a, matrixA.getMatrix());
-
-        // Проверяем, что matrixB не изменился
         assertFloatMatrixEquals(b, matrixB.getMatrix());
     }
 
@@ -713,21 +679,15 @@ class Matrix3fTest {
 
         Matrix3f matrix = new Matrix3f(a);
         Matrix3f result = matrix.transpose();
-
-        // Проверяем, что это разные объекты
         assertNotSame(matrix, result);
 
-        // Проверяем, что результат - новая матрица
         assertNotNull(result);
 
-        // Проверяем, что у них разные данные в памяти
         float[][] originalData = matrix.getMatrix();
         float[][] resultData = result.getMatrix();
 
-        // Меняем данные в результате
         resultData[0][0] = 999.0f;
 
-        // Проверяем, что оригинал не изменился
         assertNotEquals(999.0f, originalData[0][0]);
     }
 }
