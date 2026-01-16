@@ -1,5 +1,7 @@
 package ru.vsu.cs.ui;
 
+import javafx.geometry.HPos;
+import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -128,30 +130,38 @@ public class MainWindow extends BorderPane {
         sidebarContent.getChildren().addAll(objectsPane, camerasPane, lightingPane, transformPane);
 
         ScrollPane scrollPane = new ScrollPane(sidebarContent);
-        scrollPane.setPrefWidth(300);
+        scrollPane.setPrefWidth(310);
         scrollPane.setFitToWidth(true);
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
 
         return scrollPane;
     }
 
     private TitledPane createObjectsPane() {
-        VBox objectsBox = new VBox(10);
+        VBox objectsBox = new VBox(8);
+        objectsBox.setStyle("-fx-padding: 8;");
 
         Label modelsLabel = new Label("Модели:");
         modelsList = new ListView<>();
-        modelsList.setPrefHeight(150);
+        modelsList.setPrefHeight(120);
 
         HBox modelButtons = new HBox(5);
+        modelButtons.setAlignment(Pos.CENTER);
+
         Button addModelBtn = new Button("+");
+        addModelBtn.setPrefWidth(40);
         addModelBtn.setOnAction(e -> openModel());
 
         Button removeModelBtn = new Button("-");
+        removeModelBtn.setPrefWidth(40);
         removeModelBtn.setOnAction(e -> removeSelectedModel());
 
         Button addTextureBtn = new Button("Текстура");
+        addTextureBtn.setPrefWidth(80);
         addTextureBtn.setOnAction(e -> addTextureToModel());
 
-        Button removeTextureBtn = new Button("Убрать текстуру");
+        Button removeTextureBtn = new Button("Убрать");
+        removeTextureBtn.setPrefWidth(80);
         removeTextureBtn.setOnAction(e -> removeTextureFromModel());
 
         modelButtons.getChildren().addAll(addModelBtn, removeModelBtn, addTextureBtn, removeTextureBtn);
@@ -162,41 +172,69 @@ public class MainWindow extends BorderPane {
     }
 
     private TitledPane createCamerasPane() {
-        VBox camerasBox = new VBox(10);
+        VBox camerasBox = new VBox(8);
+        camerasBox.setStyle("-fx-padding: 8;");
 
         // Список камер
         Label camerasLabel = new Label("Камеры:");
         ComboBox<String> camerasCombo = new ComboBox<>();
         camerasCombo.getItems().addAll("Камера 1", "Камера 2");
         camerasCombo.setValue("Камера 1");
+        camerasCombo.setPrefWidth(250);
 
         // Параметры камеры
         GridPane cameraParams = new GridPane();
         cameraParams.setHgap(5);
         cameraParams.setVgap(5);
+        cameraParams.setStyle("-fx-padding: 5;");
+
+        ColumnConstraints labelCol = new ColumnConstraints();
+        labelCol.setMinWidth(90);
+        labelCol.setPrefWidth(90);
+
+        ColumnConstraints fieldCol = new ColumnConstraints();
+        fieldCol.setMinWidth(140);
+        fieldCol.setPrefWidth(140);
+
+        cameraParams.getColumnConstraints().addAll(labelCol, fieldCol);
 
         // Позиция (eye)
-        cameraParams.add(new Label("Позиция:"), 0, 0);
-        TextField eyeX = new TextField("0");
-        TextField eyeY = new TextField("0");
-        TextField eyeZ = new TextField("5");
-        HBox eyeBox = new HBox(5, eyeX, eyeY, eyeZ);
+        Label positionLabel = new Label("Позиция:");
+        positionLabel.setMinWidth(85);
+        cameraParams.add(positionLabel, 0, 0);
+
+        HBox eyeBox = new HBox(3);
+        TextField eyeX = createCompactNumberField("0");
+        TextField eyeY = createCompactNumberField("0");
+        TextField eyeZ = createCompactNumberField("5");
+        eyeBox.getChildren().addAll(eyeX, eyeY, eyeZ);
+        eyeBox.setAlignment(Pos.CENTER_LEFT);
         cameraParams.add(eyeBox, 1, 0);
 
         // Направление (target)
-        cameraParams.add(new Label("Направление:"), 0, 1);
-        TextField targetX = new TextField("0");
-        TextField targetY = new TextField("0");
-        TextField targetZ = new TextField("0");
-        HBox targetBox = new HBox(5, targetX, targetY, targetZ);
+        Label directionLabel = new Label("Направление:");
+        directionLabel.setMinWidth(85);
+        cameraParams.add(directionLabel, 0, 1);
+
+        HBox targetBox = new HBox(3);
+        TextField targetX = createCompactNumberField("0");
+        TextField targetY = createCompactNumberField("0");
+        TextField targetZ = createCompactNumberField("0");
+        targetBox.getChildren().addAll(targetX, targetY, targetZ);
+        targetBox.setAlignment(Pos.CENTER_LEFT);
         cameraParams.add(targetBox, 1, 1);
 
         // Кнопки управления камерами
         HBox cameraButtons = new HBox(5);
-        Button addCameraBtn = new Button("Добавить камеру");
+        cameraButtons.setAlignment(Pos.CENTER);
+        cameraButtons.setStyle("-fx-padding: 5 0 0 0;");
+
+        Button addCameraBtn = new Button("Добавить");
+        addCameraBtn.setPrefWidth(100);
         addCameraBtn.setOnAction(e -> addCamera());
 
-        Button removeCameraBtn = new Button("Удалить камеру");
+        Button removeCameraBtn = new Button("Удалить");
+        removeCameraBtn.setPrefWidth(100);
         removeCameraBtn.setOnAction(e -> removeCamera());
 
         cameraButtons.getChildren().addAll(addCameraBtn, removeCameraBtn);
@@ -207,31 +245,53 @@ public class MainWindow extends BorderPane {
     }
 
     private TitledPane createLightingPane() {
-        VBox lightingBox = new VBox(10);
+        VBox lightingBox = new VBox(8);
+        lightingBox.setStyle("-fx-padding: 8;");
 
         // Список источников света
         Label lightsLabel = new Label("Источники света:");
         ListView<String> lightsList = new ListView<>();
-        lightsList.setPrefHeight(100);
+        lightsList.setPrefHeight(80);
 
         // Параметры света
         GridPane lightParams = new GridPane();
         lightParams.setHgap(5);
         lightParams.setVgap(5);
+        lightParams.setStyle("-fx-padding: 5;");
 
-        lightParams.add(new Label("Направление:"), 0, 0);
-        TextField lightX = new TextField("0");
-        TextField lightY = new TextField("1");
-        TextField lightZ = new TextField("1");
-        HBox lightDirBox = new HBox(5, lightX, lightY, lightZ);
+        ColumnConstraints labelCol = new ColumnConstraints();
+        labelCol.setMinWidth(100);
+        labelCol.setPrefWidth(100);
+
+        ColumnConstraints fieldCol = new ColumnConstraints();
+        fieldCol.setMinWidth(140);
+        fieldCol.setPrefWidth(140);
+
+        lightParams.getColumnConstraints().addAll(labelCol, fieldCol);
+
+        Label directionLabel = new Label("Направление:");
+        directionLabel.setMinWidth(95);
+        lightParams.add(directionLabel, 0, 0);
+
+        HBox lightDirBox = new HBox(3);
+        TextField lightX = createCompactNumberField("0");
+        TextField lightY = createCompactNumberField("1");
+        TextField lightZ = createCompactNumberField("1");
+        lightDirBox.getChildren().addAll(lightX, lightY, lightZ);
+        lightDirBox.setAlignment(Pos.CENTER_LEFT);
         lightParams.add(lightDirBox, 1, 0);
 
         // Кнопки управления
         HBox lightButtons = new HBox(5);
-        Button addLightBtn = new Button("Добавить свет");
+        lightButtons.setAlignment(Pos.CENTER);
+        lightButtons.setStyle("-fx-padding: 5 0 0 0;");
+
+        Button addLightBtn = new Button("Добавить");
+        addLightBtn.setPrefWidth(100);
         addLightBtn.setOnAction(e -> addLightSource());
 
-        Button removeLightBtn = new Button("Удалить свет");
+        Button removeLightBtn = new Button("Удалить");
+        removeLightBtn.setPrefWidth(100);
         removeLightBtn.setOnAction(e -> removeLightSource());
 
         lightButtons.getChildren().addAll(addLightBtn, removeLightBtn);
@@ -241,45 +301,134 @@ public class MainWindow extends BorderPane {
         return new TitledPane("Освещение", lightingBox);
     }
 
+    private TextField createCompactNumberField(String defaultValue) {
+        TextField field = new TextField(defaultValue);
+        field.setPrefColumnCount(4);
+        field.setMinWidth(40);
+        field.setPrefWidth(40);
+        field.setMaxWidth(45);
+        field.setAlignment(Pos.CENTER);
+        return field;
+    }
+
     private TitledPane createTransformationsPane() {
-        VBox transformBox = new VBox(10);
+        VBox transformBox = new VBox(8);
+        transformBox.setStyle("-fx-padding: 8;");
 
         GridPane transformGrid = new GridPane();
         transformGrid.setHgap(5);
-        transformGrid.setVgap(5);
+        transformGrid.setVgap(6);
+        transformGrid.setStyle("-fx-padding: 3;");
+
+        transformGrid.add(new Label(""), 0, 0);
+
+        Label xLabel = new Label("X");
+        xLabel.setMinWidth(35);
+        xLabel.setPrefWidth(35);
+        xLabel.setAlignment(Pos.CENTER);
+        transformGrid.add(xLabel, 1, 0);
+
+        Label yLabel = new Label("Y");
+        yLabel.setMinWidth(35);
+        yLabel.setPrefWidth(35);
+        yLabel.setAlignment(Pos.CENTER);
+        transformGrid.add(yLabel, 2, 0);
+
+        Label zLabel = new Label("Z");
+        zLabel.setMinWidth(35);
+        zLabel.setPrefWidth(35);
+        zLabel.setAlignment(Pos.CENTER);
+        transformGrid.add(zLabel, 3, 0);
 
         // Масштабирование
-        transformGrid.add(new Label("Масштаб:"), 0, 0);
+        Label scaleLabel = new Label("Масштаб:");
+        scaleLabel.setMinWidth(65);
+        scaleLabel.setPrefWidth(65);
+        transformGrid.add(scaleLabel, 0, 1);
+
         TextField scaleX = new TextField("1.0");
+        scaleX.setPrefWidth(40);
+        scaleX.setAlignment(Pos.CENTER);
         TextField scaleY = new TextField("1.0");
+        scaleY.setPrefWidth(40);
+        scaleY.setAlignment(Pos.CENTER);
         TextField scaleZ = new TextField("1.0");
-        HBox scaleBox = new HBox(5, scaleX, scaleY, scaleZ);
-        transformGrid.add(scaleBox, 1, 0);
+        scaleZ.setPrefWidth(40);
+        scaleZ.setAlignment(Pos.CENTER);
+
+        transformGrid.add(scaleX, 1, 1);
+        transformGrid.add(scaleY, 2, 1);
+        transformGrid.add(scaleZ, 3, 1);
 
         // Вращение
-        transformGrid.add(new Label("Вращение:"), 0, 1);
+        Label rotationLabel = new Label("Вращение:");
+        rotationLabel.setMinWidth(65);
+        rotationLabel.setPrefWidth(65);
+        transformGrid.add(rotationLabel, 0, 2);
+
         TextField rotX = new TextField("0");
+        rotX.setPrefWidth(40);
+        rotX.setAlignment(Pos.CENTER);
         TextField rotY = new TextField("0");
+        rotY.setPrefWidth(40);
+        rotY.setAlignment(Pos.CENTER);
         TextField rotZ = new TextField("0");
-        HBox rotBox = new HBox(5, new Label("X:"), rotX, new Label("Y:"), rotY, new Label("Z:"), rotZ);
-        transformGrid.add(rotBox, 1, 1);
+        rotZ.setPrefWidth(40);
+        rotZ.setAlignment(Pos.CENTER);
+
+        transformGrid.add(rotX, 1, 2);
+        transformGrid.add(rotY, 2, 2);
+        transformGrid.add(rotZ, 3, 2);
 
         // Позиция
-        transformGrid.add(new Label("Позиция:"), 0, 2);
+        Label positionLabel = new Label("Позиция:");
+        positionLabel.setMinWidth(65);
+        positionLabel.setPrefWidth(65);
+        transformGrid.add(positionLabel, 0, 3);
+
         TextField posX = new TextField("0");
+        posX.setPrefWidth(40);
+        posX.setAlignment(Pos.CENTER);
         TextField posY = new TextField("0");
+        posY.setPrefWidth(40);
+        posY.setAlignment(Pos.CENTER);
         TextField posZ = new TextField("0");
-        HBox posBox = new HBox(5, new Label("X:"), posX, new Label("Y:"), posY, new Label("Z:"), posZ);
-        transformGrid.add(posBox, 1, 2);
+        posZ.setPrefWidth(40);
+        posZ.setAlignment(Pos.CENTER);
 
-        // Кнопки применения трансформаций
-        HBox transformButtons = new HBox(5);
+        transformGrid.add(posX, 1, 3);
+        transformGrid.add(posY, 2, 3);
+        transformGrid.add(posZ, 3, 3);
+
+        ColumnConstraints labelCol = new ColumnConstraints();
+        labelCol.setMinWidth(70);
+        labelCol.setPrefWidth(70);
+        labelCol.setMaxWidth(70);
+
+        ColumnConstraints fieldCol = new ColumnConstraints();
+        fieldCol.setMinWidth(45);
+        fieldCol.setPrefWidth(45);
+        fieldCol.setMaxWidth(45);
+        fieldCol.setHalignment(HPos.CENTER);
+
+        transformGrid.getColumnConstraints().addAll(labelCol, fieldCol, fieldCol, fieldCol);
+
+        HBox transformButtons = new HBox(8);
+        transformButtons.setAlignment(Pos.CENTER);
+        transformButtons.setStyle("-fx-padding: 8 0 0 0;");
+
         Button applyTransformBtn = new Button("Применить");
-        applyTransformBtn.setOnAction(e -> applyTransformations(scaleX.getText(), scaleY.getText(), scaleZ.getText(),
+        applyTransformBtn.setPrefWidth(100);
+        applyTransformBtn.setMinWidth(100);
+        applyTransformBtn.setOnAction(e -> applyTransformations(
+                scaleX.getText(), scaleY.getText(), scaleZ.getText(),
                 rotX.getText(), rotY.getText(), rotZ.getText(),
-                posX.getText(), posY.getText(), posZ.getText()));
+                posX.getText(), posY.getText(), posZ.getText()
+        ));
 
-        Button recalcNormalsBtn = new Button("Пересчитать нормали");
+        Button recalcNormalsBtn = new Button("Нормали");
+        recalcNormalsBtn.setPrefWidth(100);
+        recalcNormalsBtn.setMinWidth(100);
         recalcNormalsBtn.setOnAction(e -> recalculateNormals());
 
         transformButtons.getChildren().addAll(applyTransformBtn, recalcNormalsBtn);
@@ -413,7 +562,6 @@ public class MainWindow extends BorderPane {
         }
 
         try {
-            // Парсим значения
             float sx = Float.parseFloat(scaleX);
             float sy = Float.parseFloat(scaleY);
             float sz = Float.parseFloat(scaleZ);
@@ -452,7 +600,7 @@ public class MainWindow extends BorderPane {
                     (int)renderCanvas.getWidth(),
                     (int)renderCanvas.getHeight());
             for (Model model : scene3D.getModels()) {
-                RenderEngine.render(gc, currentCamera, model,
+                RenderEngine.renderModel(gc, currentCamera, model,
                         (int)renderCanvas.getWidth(),
                         (int)renderCanvas.getHeight(), placement);
             }
@@ -546,7 +694,7 @@ public class MainWindow extends BorderPane {
             float height = (float) renderCanvas.getHeight();
 
             if (currentCamera != null) {
-                currentCamera.zoomToCursor(zoomDelta, mouseX, mouseY, width, height);
+                currentCamera.zoomToCursor(zoomDelta, mouseX, mouseY, width + 500, height);
                 render();
             }
         });
