@@ -58,9 +58,9 @@ public class ObjReader {
 			}
 
 			return new Vector3f(new float[]{
-					Float.parseFloat(wordsInLineWithoutToken.get(0).replace(',', '.')),  // ДОБАВЛЕНО replace
-					Float.parseFloat(wordsInLineWithoutToken.get(1).replace(',', '.')),  // ДОБАВЛЕНО replace
-					Float.parseFloat(wordsInLineWithoutToken.get(2).replace(',', '.'))   // ДОБАВЛЕНО replace
+					Float.parseFloat(wordsInLineWithoutToken.get(0).replace(',', '.')),
+					Float.parseFloat(wordsInLineWithoutToken.get(1).replace(',', '.')),
+					Float.parseFloat(wordsInLineWithoutToken.get(2).replace(',', '.'))
 			});
 
 		} catch(NumberFormatException e) {
@@ -103,9 +103,9 @@ public class ObjReader {
 			}
 
 			return new Vector3f(new float[]{
-					Float.parseFloat(wordsInLineWithoutToken.get(0).replace(',', '.')),  // ДОБАВЛЕНО replace
-					Float.parseFloat(wordsInLineWithoutToken.get(1).replace(',', '.')),  // ДОБАВЛЕНО replace
-					Float.parseFloat(wordsInLineWithoutToken.get(2).replace(',', '.'))   // ДОБАВЛЕНО replace
+					Float.parseFloat(wordsInLineWithoutToken.get(0).replace(',', '.')),
+					Float.parseFloat(wordsInLineWithoutToken.get(1).replace(',', '.')),
+					Float.parseFloat(wordsInLineWithoutToken.get(2).replace(',', '.'))
 			});
 
 		} catch(NumberFormatException e) {

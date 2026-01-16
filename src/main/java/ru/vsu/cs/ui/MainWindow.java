@@ -131,11 +131,11 @@ public class MainWindow extends BorderPane {
         // Блок "Объекты"
         TitledPane objectsPane = createObjectsPane();
 
-        // Блок "Геометрия"
-        TitledPane geometryPane = createGeometryPane();
-
         // Блок "Трансформации"
         TitledPane transformPane = createTransformationsPane();
+
+        // Блок "Геометрия"
+        TitledPane geometryPane = createGeometryPane();
 
         // Блок "Камеры"
         TitledPane camerasPane = createCamerasPane();
@@ -143,7 +143,7 @@ public class MainWindow extends BorderPane {
         // Блок "Освещение"
         TitledPane lightingPane = createLightingPane();
 
-        sidebarContent.getChildren().addAll(objectsPane, geometryPane, transformPane, camerasPane, lightingPane);
+        sidebarContent.getChildren().addAll(objectsPane, transformPane, geometryPane, camerasPane, lightingPane);
 
         ScrollPane scrollPane = new ScrollPane(sidebarContent);
         scrollPane.setPrefWidth(310);
