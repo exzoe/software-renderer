@@ -120,6 +120,7 @@ public class Camera {
         float normalizedX = (2.0f * mouseX) / screenWidth - 1.0f;
         float normalizedY = 1.0f - (2.0f * mouseY) / screenHeight;
 
+        // Оси камеры
         Vector3f forward = target.sub(position).normalize();
         Vector3f right = forward.cross(up).normalize();
         Vector3f cameraUp = right.cross(forward).normalize();
@@ -140,9 +141,11 @@ public class Camera {
 
         Vector3f toPivot = pivot.sub(position).normalize();
 
+        // Определяем оси камеры
         Vector3f forward = target.sub(position).normalize();
         Vector3f right = forward.cross(up).normalize();
         Vector3f cameraUp = right.cross(forward).normalize();
+
 
         float pivotRight = toPivot.dot(right);
         float pivotUp = toPivot.dot(cameraUp);
@@ -158,6 +161,7 @@ public class Camera {
             rotation = Quaternion.fromAxisAngle(right, -deltaY * sensitivity).multiply(rotation);
         }
 
+        // Новые оси камеры
         Vector3f newForward = rotation.rotateVector(forward).normalize();
         Vector3f newUp = rotation.rotateVector(up).normalize();
         Vector3f newRight = newForward.cross(newUp).normalize();

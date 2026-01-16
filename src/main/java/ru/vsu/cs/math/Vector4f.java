@@ -122,8 +122,7 @@ public class Vector4f {
     public Vector3f ndc() {
         float w = vector[3];
         if (MathUtil.floatEquals(w, 0.0f)) {
-            System.out.println("gg ndc");
-            return new Vector3f(getX(), getY(), getZ());
+            w = 0.0001f;
         }
 
         float[] ndcArray = new float[3];
