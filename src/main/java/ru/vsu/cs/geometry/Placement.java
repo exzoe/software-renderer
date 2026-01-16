@@ -20,11 +20,9 @@ public class Placement {
         this.t = new Vector3f(0, 0,0);
     }
 
-
     public void setRotation(float rx, float ry, float rz) {
         r.setVector(new float[]{rx, ry, rz});
     }
-
 
     public void setScale(float sx, float sy, float sz) {
         s.setVector(new float[]{sx, sy, sz});
@@ -84,9 +82,6 @@ public class Placement {
     }
 
 
-
-
-
     public void setPlacement(float sx, float sy, float sz, float rx, float ry, float rz, float tx, float ty, float tz) {
         this.s = new Vector3f(sx, sy, sz);
         this.r = new Vector3f(rx, ry, rz);
@@ -118,6 +113,4 @@ public class Placement {
     public float[] getPositionArray() {
         return new float[]{t.getX(), t.getY(), t.getZ()};
     }
-
-
 }

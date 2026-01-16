@@ -534,7 +534,7 @@ public class MainWindow extends BorderPane {
             ErrorHandler.showWarning("Сохранение", "Нет модели для сохранения");
             return;
         }
-
+        Model transformedModel = currentModelContainer.applyPlacementToModel();
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle("Сохранить OBJ файл");
         fileChooser.getExtensionFilters().add(
@@ -545,7 +545,7 @@ public class MainWindow extends BorderPane {
         File file = fileChooser.showSaveDialog(null);
         if (file != null) {
             try {
-                ObjWriter.write(currentModelContainer.getModel(), file.getAbsolutePath());
+                ObjWriter.write(transformedModel, file.getAbsolutePath());
                 statusBar.setStatus("Сохранено: " + file.getName());
 
             } catch (Exception e) {
