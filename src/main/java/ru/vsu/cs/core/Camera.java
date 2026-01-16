@@ -161,20 +161,16 @@ public class Camera {
     public void rotateAroundTarget(float deltaX, float deltaY) {
         Vector3f pivot = new Vector3f(0, 0, 0);
 
-        // 1. Вычисляем текущие экранные координаты pivot (origin) в системе камеры
         Vector3f toPivot = pivot.sub(position).normalize();
 
-        // Разлагаем toPivot на компоненты в системе камеры
         Vector3f forward = target.sub(position).normalize();
         Vector3f right = forward.cross(up).normalize();
         Vector3f cameraUp = right.cross(forward).normalize();
 
-        // Проекции toPivot на оси камеры
         float pivotRight = toPivot.dot(right);
         float pivotUp = toPivot.dot(cameraUp);
         float pivotForward = toPivot.dot(forward);
 
-        // 2. Применяем вращение камеры вокруг своей позиции
         float sensitivity = 0.005f;
         Quaternion rotation = Quaternion.identity();
 
@@ -185,31 +181,20 @@ public class Camera {
             rotation = Quaternion.fromAxisAngle(right, -deltaY * sensitivity).multiply(rotation);
         }
 
-        // Поворачиваем оси камеры
         Vector3f newForward = rotation.rotateVector(forward).normalize();
         Vector3f newUp = rotation.rotateVector(up).normalize();
         Vector3f newRight = newForward.cross(newUp).normalize();
 
-        // 3. Пересчитываем up, чтобы система была ортогональной
         newUp = newRight.cross(newForward).normalize();
-
-        // 4. Вычисляем новую позицию камеры
         Vector3f desiredToPivotDir =
                 newRight.mul(pivotRight)
                         .add(newUp.mul(pivotUp))
                         .add(newForward.mul(pivotForward))
                         .normalize();
-
-        // Расстояние до origin (0,0,0)
-        float distanceToOrigin = position.getLength(); // position - (0,0,0) = position
-
-        // Новая позиция камеры: из origin отступаем на расстояние в обратном направлении
-        position = desiredToPivotDir.mul(-distanceToOrigin); // pivot.sub(dir * distance) = -dir * distance
-
-        // Обновляем target: смотрим в том же направлении
+        float distanceToOrigin = position.getLength();
+        position = desiredToPivotDir.mul(-distanceToOrigin);
         target = position.add(newForward.mul(distanceToOrigin));
 
-        // Обновляем up
         up = newUp;
     }
 
