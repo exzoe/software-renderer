@@ -797,7 +797,7 @@ public class MainWindow extends BorderPane {
             float height = (float) renderCanvas.getHeight();
 
             if (currentCamera != null) {
-                currentCamera.zoomToCursor(zoomDelta, mouseX, mouseY, width + 500, height);
+                currentCamera.zoomToCursor(zoomDelta, mouseX - 310, mouseY, width, height);
                 render();
             }
         });

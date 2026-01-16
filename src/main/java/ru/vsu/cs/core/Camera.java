@@ -1,6 +1,7 @@
 package ru.vsu.cs.core;
 
 
+import ru.vsu.cs.Config;
 import ru.vsu.cs.math.Matrix4f;
 import ru.vsu.cs.math.Quaternion;
 import ru.vsu.cs.math.Vector3f;
@@ -9,12 +10,12 @@ public class Camera {
     private Vector3f up;
 
     public Camera() {
-        this(new Vector3f(0, 0, 100),
-                new Vector3f(0, 0, 0),
+        this(Config.cameraPosition,
+                Config.cameraTarget,
+                Config.cameraFov,
                 1.0F,
-                1.0F,
-                0.01F,
-                1000.0F);
+                Config.cameraNearPlane,
+                Config.cameraFarPlane);
     }
 
     public Camera(
@@ -116,43 +117,25 @@ public class Camera {
 
     public void zoomToCursor(float zoomDelta, float mouseX, float mouseY,
                              float screenWidth, float screenHeight) {
-        // Нормализованные координаты курсора от -1 до 1
         float normalizedX = (2.0f * mouseX) / screenWidth - 1.0f;
         float normalizedY = 1.0f - (2.0f * mouseY) / screenHeight;
 
-        // Получаем текущие вектора камеры
         Vector3f forward = target.sub(position).normalize();
         Vector3f right = forward.cross(up).normalize();
         Vector3f cameraUp = right.cross(forward).normalize();
 
-        // Текущее расстояние от камеры до target
         float currentDistance = target.sub(position).getLength();
-
-        // Минимальное расстояние, чтобы камера не провалилась
         float minDistance = 1.0f;
 
-        // Проверяем, чтобы не приблизиться слишком близко
         if (currentDistance - zoomDelta < minDistance) {
             zoomDelta = currentDistance - minDistance;
             if (zoomDelta < 0.001f) return;
         }
 
-        // 1. Находим точку в мировых координатах под курсором на ПЛОСКОСТИ ФОКУСА
-        // Плоскость фокуса - это плоскость, проходящая через target и перпендикулярная forward
-        // Смещение в плоскости фокуса (world space)
         Vector3f offsetInFocusPlane = right.mul(normalizedX).add(cameraUp.mul(normalizedY));
-
-        // 2. Точка под курсором в мировых координатах (на плоскости фокуса)
         Vector3f cursorWorldPoint = target.add(offsetInFocusPlane.mul(currentDistance * 0.5f));
-
-        // 3. Луч от камеры к точке под курсором
         Vector3f rayToCursor = cursorWorldPoint.sub(position).normalize();
-
-        // 4. Перемещаем камеру ВДОЛЬ этого луча
         position = position.add(rayToCursor.mul(zoomDelta));
-
-        // 5. Перемещаем target так, чтобы сохранить то же направление камеры
-        // target двигаем параллельно перемещению камеры
         target = target.add(rayToCursor.mul(zoomDelta));
     }
 

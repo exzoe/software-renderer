@@ -107,7 +107,6 @@ class Vector4fTest {
         Vector4f a = new Vector4f(new float[]{2.0f, 4.0f, 6.0f, 2.0f});
         Vector3f result = a.ndc();
         assertArrayEquals(new float[]{1.0f, 2.0f, 3.0f}, result.getVector(), DELTA);
-        // Проверяем, что исходный вектор не изменился
         assertArrayEquals(new float[]{2.0f, 4.0f, 6.0f, 2.0f}, a.getVector(), DELTA);
     }
 
