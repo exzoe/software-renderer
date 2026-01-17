@@ -96,69 +96,72 @@ public class RenderEngine {
             final Camera camera,
             final int width,
             final int height) {
+        if (new Vector3f(0, 0,0).sub(camera.getPosition()).getLength() < 5) return;
 
         Matrix4f viewMatrix = GraphicConveyor.getViewMatrix(camera);
         Matrix4f projectionMatrix = GraphicConveyor.getProjectionMatrix(camera);
         Matrix4f mvp = projectionMatrix.mul(viewMatrix);
 
-        float axisLength = 20.0f;
+        float axisLength = 5.0f;
 
         // Точки для осей
         Vector3f[] axisPoints = {
-                new Vector3f(0, 0, 0),        // начало
-                new Vector3f(axisLength, 0, 0),  // X
-                new Vector3f(0, axisLength, 0),  // Y
-                new Vector3f(0, 0, axisLength)   // Z
+                new Vector3f(0, 0, 0),
+                new Vector3f(axisLength, 0, 0),
+                new Vector3f(0, axisLength, 0),
+                new Vector3f(0, 0, axisLength)
         };
 
-        // Преобразуем все точки в экранные координаты
         Point2f[] screenPoints = new Point2f[4];
         for (int i = 0; i < 4; i++) {
             screenPoints[i] = worldToScreen(axisPoints[i], mvp, width, height);
         }
 
-        // Ось X - красная
         graphicsContext.setStroke(javafx.scene.paint.Color.RED);
         graphicsContext.strokeLine(screenPoints[0].x, screenPoints[0].y,
                 screenPoints[1].x, screenPoints[1].y);
         graphicsContext.fillText("X", screenPoints[1].x + 5, screenPoints[1].y + 5);
 
-        // Ось Y - зеленая
         graphicsContext.setStroke(javafx.scene.paint.Color.GREEN);
         graphicsContext.strokeLine(screenPoints[0].x, screenPoints[0].y,
                 screenPoints[2].x, screenPoints[2].y);
         graphicsContext.fillText("Y", screenPoints[2].x + 5, screenPoints[2].y + 5);
 
-        // Ось Z - синяя
         graphicsContext.setStroke(javafx.scene.paint.Color.BLUE);
         graphicsContext.strokeLine(screenPoints[0].x, screenPoints[0].y,
                 screenPoints[3].x, screenPoints[3].y);
         graphicsContext.fillText("Z", screenPoints[3].x + 5, screenPoints[3].y + 5);
 
-        // Возвращаем цвет по умолчанию
         graphicsContext.setStroke(javafx.scene.paint.Color.BLACK);
     }
 
     private static Point2f worldToScreen(Vector3f worldPoint, Matrix4f mvp, int width, int height) {
-        // Преобразуем точку с w=1
         Vector4f vec4 = new Vector4f(worldPoint.getX(), worldPoint.getY(), worldPoint.getZ(), 1.0f);
         Vector4f transformed = mvp.mul(vec4);
 
-        // Делим на w для получения NDC
         float w = transformed.getW();
-        if (Math.abs(w) < 0.0001f) {
-            w = 0.0001f; // Избегаем деления на 0
+
+        if (w < 0.001f) {
+            return new Point2f(0, 0);
         }
+        if (Math.abs(w) < 0.0001f) {
+            w = 0.0001f;
+        }
+
 
         float x = transformed.getX() / w;
         float y = transformed.getY() / w;
         float z = transformed.getZ() / w;
 
-        // Преобразуем NDC в экранные координаты
-        float screenX = x * width + width / 2.0f;
-        float screenY = -y * height + height / 2.0f;
 
-        return new Point2f(screenX, screenY);
+        if (x > -1 && x < 1 && y > -1 && y < 1 && z > -1 && z < 1) {
+            float screenX = x * width + width / 2.0f;
+            float screenY = -y * height + height / 2.0f;
+
+            return new Point2f(screenX, screenY);
+        }
+
+        return new Point2f(0, 0);
     }
 
 
