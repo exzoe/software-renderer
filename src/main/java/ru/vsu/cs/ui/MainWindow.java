@@ -24,6 +24,7 @@ import ru.vsu.cs.geometry.ModelContainer;
 import ru.vsu.cs.geometry.Placement;
 import ru.vsu.cs.io.ObjReader;
 import ru.vsu.cs.io.ObjWriter;
+import ru.vsu.cs.render.ZBuffer;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -46,6 +47,7 @@ public class MainWindow extends BorderPane {
     private TextField posXField, posYField, posZField;
 
     private Timeline inputTimeline;
+    private ZBuffer zBuffer;
 
     public MainWindow() {
         initializeComponents();
@@ -59,6 +61,10 @@ public class MainWindow extends BorderPane {
         sideBar = createSideBar();
         renderCanvas = new Canvas(900, 700);
         statusBar = new StatusBar();
+
+        renderCanvas = new Canvas(900, 700);
+        zBuffer = new ZBuffer((int)renderCanvas.getWidth(), (int)renderCanvas.getHeight());
+
 
         scene3D = new Scene3D();
         currentCamera = new Camera(Config.cameraPosition, Config.cameraTarget, Config.cameraFov,
@@ -665,41 +671,44 @@ public class MainWindow extends BorderPane {
 
     private void render() {
         GraphicsContext gc = renderCanvas.getGraphicsContext2D();
-        gc.clearRect(0, 0, renderCanvas.getWidth(), renderCanvas.getHeight());
+        int w = (int) renderCanvas.getWidth();
+        int h = (int) renderCanvas.getHeight();
 
-        if (scene3D != null && !scene3D.getModelContainers().isEmpty()) {
-            RenderEngine.renderAxes(gc, currentCamera,
-                    (int)renderCanvas.getWidth(),
-                    (int)renderCanvas.getHeight());
-
-            for (ModelContainer container : scene3D.getModelContainers()) {
-                RenderEngine.renderModel(gc, currentCamera, container.getModel(),
-                        (int)renderCanvas.getWidth(),
-                        (int)renderCanvas.getHeight(),
-                        container.getPlacement());
-            }
-        } else {
-            RenderEngine.renderAxes(gc, currentCamera,
-                    (int)renderCanvas.getWidth(),
-                    (int)renderCanvas.getHeight());
-        }
+        RenderEngine.renderScene(gc, currentCamera, scene3D, w, h);
     }
 
+
+
+
+
     private void setupEventHandlers() {
-        // Обработка изменения размера окна
         this.widthProperty().addListener((obs, oldVal, newVal) -> {
-            renderCanvas.setWidth(newVal.doubleValue() - 350);
+            double w = Math.max(1, newVal.doubleValue() - 350);
+            renderCanvas.setWidth(w);
+
             currentCamera.setAspectRatio(getAspectRatio());
+
+            // ВАЖНО: пересоздаём ZBuffer под новый размер
+            zBuffer = new ZBuffer((int) renderCanvas.getWidth(), (int) renderCanvas.getHeight());
+
             render();
         });
 
         this.heightProperty().addListener((obs, oldVal, newVal) -> {
-            renderCanvas.setHeight(newVal.doubleValue() - 100);
+            double h = Math.max(1, newVal.doubleValue() - 100);
+            renderCanvas.setHeight(h);
+
             currentCamera.setAspectRatio(getAspectRatio());
+
+            // ВАЖНО: пересоздаём ZBuffer под новый размер
+            zBuffer = new ZBuffer((int) renderCanvas.getWidth(), (int) renderCanvas.getHeight());
+
             render();
         });
+
         setupMouseHandlers();
     }
+
 
     private void setupKeyboardHandlers() {
         Platform.runLater(() -> {
