@@ -25,7 +25,6 @@ import ru.vsu.cs.geometry.Placement;
 import ru.vsu.cs.io.ObjReader;
 import ru.vsu.cs.io.ObjWriter;
 import ru.vsu.cs.render.ZBuffer;
-
 import java.io.File;
 import java.nio.file.Files;
 import java.util.HashMap;
@@ -45,6 +44,10 @@ public class MainWindow extends BorderPane {
     private TextField scaleXField, scaleYField, scaleZField;
     private TextField rotXField, rotYField, rotZField;
     private TextField posXField, posYField, posZField;
+
+    private boolean wireframeEnabled = false;
+    private boolean textureEnabled = false;
+    private boolean lightingEnabled = false;
 
     private Timeline inputTimeline;
     private ZBuffer zBuffer;
@@ -86,6 +89,7 @@ public class MainWindow extends BorderPane {
     private MenuBar createMenuBar() {
         MenuBar menuBar = new MenuBar();
 
+        // ---------- Файл ----------
         Menu fileMenu = new Menu("Файл");
 
         MenuItem openModelItem = new MenuItem("Открыть модель...");
@@ -100,8 +104,15 @@ public class MainWindow extends BorderPane {
         MenuItem exitItem = new MenuItem("Выход");
         exitItem.setOnAction(e -> System.exit(0));
 
-        fileMenu.getItems().addAll(openModelItem, saveModelItem, saveModelOriginal, new SeparatorMenuItem(), exitItem);
+        fileMenu.getItems().addAll(
+                openModelItem,
+                saveModelItem,
+                saveModelOriginal,
+                new SeparatorMenuItem(),
+                exitItem
+        );
 
+        // ---------- Правка ----------
         Menu editMenu = new Menu("Правка");
 
         MenuItem clearSceneItem = new MenuItem("Очистить сцену");
@@ -112,23 +123,55 @@ public class MainWindow extends BorderPane {
 
         editMenu.getItems().addAll(clearSceneItem, deleteSelectedItem);
 
+        // ---------- Вид / Рендер ----------
         Menu viewMenu = new Menu("Вид");
 
+        // ВАЖНО: эти поля должны быть в MainWindow:
+        // private boolean wireframeEnabled = false;
+        // private boolean textureEnabled = false;
+        // private boolean lightingEnabled = false;
+
         CheckMenuItem wireframeItem = new CheckMenuItem("Отрисовка сетки");
-        wireframeItem.setOnAction(e -> toggleWireframe(wireframeItem.isSelected()));
+        wireframeItem.setSelected(wireframeEnabled);
+        wireframeItem.setOnAction(e -> {
+            wireframeEnabled = wireframeItem.isSelected();
+            render();
+        });
 
         CheckMenuItem textureItem = new CheckMenuItem("Использовать текстуру");
-        textureItem.setOnAction(e -> toggleTexture(textureItem.isSelected()));
+        textureItem.setSelected(textureEnabled);
+        textureItem.setOnAction(e -> {
+            textureEnabled = textureItem.isSelected();
+            render();
+        });
 
         CheckMenuItem lightingItem = new CheckMenuItem("Использовать освещение");
-        lightingItem.setOnAction(e -> toggleLighting(lightingItem.isSelected()));
+        lightingItem.setSelected(lightingEnabled);
+        lightingItem.setOnAction(e -> {
+            lightingEnabled = lightingItem.isSelected();
+            render();
+        });
 
-        viewMenu.getItems().addAll(wireframeItem, textureItem, lightingItem);
+        MenuItem loadTextureItem = new MenuItem("Загрузить текстуру...");
+        loadTextureItem.setOnAction(e -> addTextureToModel());
 
+        MenuItem removeTextureItem = new MenuItem("Убрать текстуру");
+        removeTextureItem.setOnAction(e -> removeTextureFromModel());
+
+        viewMenu.getItems().addAll(
+                wireframeItem,
+                textureItem,
+                lightingItem,
+                new SeparatorMenuItem(),
+                loadTextureItem,
+                removeTextureItem
+        );
+
+        // ---------- Собираем ----------
         menuBar.getMenus().addAll(fileMenu, editMenu, viewMenu);
-
         return menuBar;
     }
+
 
     private ScrollPane createSideBar() {
         VBox sidebarContent = new VBox(10);
@@ -593,11 +636,39 @@ public class MainWindow extends BorderPane {
     }
 
     private void addTextureToModel() {
-        showAlert("Info", "Add Texture", "Добавление текстуры будет реализовано позже");
+        if (currentModelContainer == null) {
+            ErrorHandler.showWarning("Текстура", "Сначала выберите модель");
+            return;
+        }
+
+        FileChooser fc = new FileChooser();
+        fc.setTitle("Выберите текстуру");
+        fc.getExtensionFilters().addAll(
+                new FileChooser.ExtensionFilter("Images", "*.png", "*.jpg", "*.jpeg")
+        );
+
+        File file = fc.showOpenDialog(null);
+        if (file == null) return;
+
+        ru.vsu.cs.texture.Texture tex = new ru.vsu.cs.texture.Texture(file.getAbsolutePath());
+        if (!tex.isValid()) {
+            ErrorHandler.showWarning("Текстура", "Не удалось загрузить изображение");
+            return;
+        }
+
+        currentModelContainer.setTexture(tex);
+        statusBar.setStatus("Текстура назначена: " + file.getName());
+        render();
     }
 
     private void removeTextureFromModel() {
-        showAlert("Info", "Remove Texture", "Удаление текстуры будет реализовано позже");
+        if (currentModelContainer == null) {
+            ErrorHandler.showWarning("Текстура", "Сначала выберите модель");
+            return;
+        }
+        currentModelContainer.removeTexture();
+        statusBar.setStatus("Текстура убрана");
+        render();
     }
 
     private void addCamera() {
@@ -674,8 +745,14 @@ public class MainWindow extends BorderPane {
         int w = (int) renderCanvas.getWidth();
         int h = (int) renderCanvas.getHeight();
 
-        RenderEngine.renderScene(gc, currentCamera, scene3D, w, h);
+        if (zBuffer == null || zBuffer.getWidth() != w || zBuffer.getHeight() != h) {
+            zBuffer = new ru.vsu.cs.render.ZBuffer(w, h);
+        }
+
+        RenderEngine.renderScene(gc, currentCamera, scene3D, w, h, zBuffer,
+                wireframeEnabled, textureEnabled, lightingEnabled);
     }
+
 
 
 

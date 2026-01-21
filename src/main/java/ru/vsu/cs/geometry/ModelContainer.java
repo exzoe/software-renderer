@@ -4,6 +4,7 @@ import ru.vsu.cs.core.GraphicConveyor;
 import ru.vsu.cs.math.Matrix4f;
 import ru.vsu.cs.math.Vector3f;
 import ru.vsu.cs.math.Vector4f;
+import ru.vsu.cs.texture.Texture;
 
 import java.util.ArrayList;
 
@@ -11,6 +12,8 @@ public class ModelContainer {
     private Model model;
     private Placement placement;
     private String name;
+
+    private Texture texture; // ✅ добавили
 
     public ModelContainer(Model model, String name) {
         this.model = model;
@@ -23,6 +26,11 @@ public class ModelContainer {
     public String getName() { return name; }
 
     public void setPlacement(Placement placement) { this.placement = placement; }
+
+    // ✅ текстура
+    public Texture getTexture() { return texture; }
+    public void setTexture(Texture texture) { this.texture = texture; }
+    public void removeTexture() { this.texture = null; }
 
     public Model applyPlacementToModel() {
         Model transformedModel = new Model();
@@ -42,7 +50,6 @@ public class ModelContainer {
         }
 
         transformedModel.polygons = new ArrayList<>(model.polygons);
-
         return transformedModel;
     }
 }

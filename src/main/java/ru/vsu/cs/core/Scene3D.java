@@ -14,7 +14,14 @@ public class Scene3D {
         modelContainers = new ArrayList<>();
         cameras = new ArrayList<>();
         lightSources = new ArrayList<>();
+
+        lightSources.add(new ru.vsu.cs.core.LightSource(0, 1, 1, 1.0f));
     }
+
+    public ru.vsu.cs.core.LightSource getMainLight() {
+        return lightSources.isEmpty() ? null : lightSources.get(0);
+    }
+
 
     public void clear() {
         modelContainers.clear();

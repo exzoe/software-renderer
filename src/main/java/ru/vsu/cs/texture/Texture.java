@@ -1,6 +1,8 @@
 package ru.vsu.cs.texture;
 
 import javafx.scene.image.Image;
+import javafx.scene.image.PixelReader;
+
 import java.io.File;
 
 public class Texture {
@@ -25,6 +27,7 @@ public class Texture {
 
     public Texture(Image image) {
         this.image = image;
+        this.filePath = null;
     }
 
     public Image getImage() {
@@ -44,10 +47,15 @@ public class Texture {
     }
 
     public int getWidth() {
-        return image != null ? (int)image.getWidth() : 0;
+        return image != null ? (int) image.getWidth() : 0;
     }
 
     public int getHeight() {
-        return image != null ? (int)image.getHeight() : 0;
+        return image != null ? (int) image.getHeight() : 0;
+    }
+
+    // ✅ удобно для рендера
+    public PixelReader getPixelReader() {
+        return image != null ? image.getPixelReader() : null;
     }
 }
