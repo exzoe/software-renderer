@@ -6,21 +6,13 @@ import java.util.*;
 
 public class Normals {
 
-    /**
-     * Сглаживание "по уму":
-     * - Weld по позиции (вершины с одинаковыми координатами считаем одной группой)
-     * - Crease angle: сглаживаем только с полигонами, у которых угол <= creaseAngleDeg
-     * - Нормали per-corner: polygon.normalIndices указывают на нормали для каждого угла треугольника
-     *
-     * Если хочешь гладить ВСЁ — поставь creaseAngleDeg = 180.
-     */
+
     public static void recomputeSmoothNormalsWelded(Model model, float creaseAngleDeg, float epsilon) {
         if (model == null || model.vertices == null || model.polygons == null) return;
         if (model.vertices.isEmpty() || model.polygons.isEmpty()) return;
 
         final float cosCrease = (float) Math.cos(Math.toRadians(creaseAngleDeg));
 
-        // 1) face normals (для треугольников)
         int faceCount = model.polygons.size();
         Vector3f[] faceN = new Vector3f[faceCount];
 
@@ -37,7 +29,6 @@ public class Normals {
             faceN[fi] = v1.sub(v0).cross(v2.sub(v0)).normalize();
         }
 
-        // 2) adjacency: какие faces прилегают к каждому vertex index
         List<Integer>[] facesByVertex = new ArrayList[model.vertices.size()];
         for (int i = 0; i < model.vertices.size(); i++) facesByVertex[i] = new ArrayList<>();
 
@@ -50,7 +41,6 @@ public class Normals {
             }
         }
 
-        // 3) weld-группы по позиции
         Map<Long, ArrayList<Integer>> groupVerts = new HashMap<>();
         for (int vi = 0; vi < model.vertices.size(); vi++) {
             Vector3f v = model.vertices.get(vi);
@@ -58,13 +48,13 @@ public class Normals {
             groupVerts.computeIfAbsent(key, k -> new ArrayList<>()).add(vi);
         }
 
-        // быстрый доступ: vertexIndex -> groupKey
+
         long[] vGroupKey = new long[model.vertices.size()];
         for (Map.Entry<Long, ArrayList<Integer>> e : groupVerts.entrySet()) {
             for (int vi : e.getValue()) vGroupKey[vi] = e.getKey();
         }
 
-        // 4) пересобираем normals и normalIndices per-corner
+
         model.normals = new ArrayList<>();
         for (int fi = 0; fi < faceCount; fi++) {
             Polygon p = model.polygons.get(fi);
@@ -78,8 +68,6 @@ public class Normals {
                 int vIndex = vi.get(corner);
                 long gKey = vGroupKey[vIndex];
                 ArrayList<Integer> group = groupVerts.get(gKey);
-
-                // собираем кандидатов-фейсы из всей weld-группы
                 Vector3f acc = new Vector3f(0, 0, 0);
                 int count = 0;
 
@@ -108,7 +96,6 @@ public class Normals {
         int ix = quant(v.getX(), eps);
         int iy = quant(v.getY(), eps);
         int iz = quant(v.getZ(), eps);
-        // pack 3 ints into one long (с запасом по битам)
         return (((long) ix) & 0x1FFFFF) << 42
                 | (((long) iy) & 0x1FFFFF) << 21
                 | (((long) iz) & 0x1FFFFF);

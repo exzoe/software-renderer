@@ -152,11 +152,50 @@ public class MainWindow extends BorderPane {
 
         CheckMenuItem textureItem = new CheckMenuItem("Использовать текстуру");
         textureItem.setSelected(textureEnabled);
+
         textureItem.setOnAction(e -> {
-            textureEnabled = textureItem.isSelected();
-            statusBar.setStatus("Текстуры: " + (textureEnabled ? "вкл" : "выкл"));
-            render();
+            boolean wantEnable = textureItem.isSelected();
+
+            if (wantEnable) {
+                // включаем → обязательно выбираем текстуру
+                if (currentModelContainer == null) {
+                    ErrorHandler.showWarning("Текстура", "Сначала выберите модель");
+                    textureItem.setSelected(false);
+                    textureEnabled = false;
+                    return;
+                }
+
+                // запоминаем, была ли уже текстура у модели
+                boolean hadTexture = currentModelContainer.hasTexture();
+
+                // откроет окно выбора и назначит текстуру
+                addTextureToModel();
+
+                // если пользователь отменил выбор или не загрузилось — текстуры нет
+                if (!currentModelContainer.hasTexture()) {
+                    // если раньше тоже не было — откатываем галочку
+                    if (!hadTexture) {
+                        textureItem.setSelected(false);
+                        textureEnabled = false;
+                        statusBar.setStatus("Текстура не выбрана");
+                        render();
+                        return;
+                    }
+                    // если была ранее — оставим её (ничего не делаем)
+                }
+
+                textureEnabled = true;
+                statusBar.setStatus("Текстуры: вкл");
+                render();
+
+            } else {
+                // выключаем → просто отключаем использование
+                textureEnabled = false;
+                statusBar.setStatus("Текстуры: выкл");
+                render();
+            }
         });
+
 
         CheckMenuItem lightingItem = new CheckMenuItem("Использовать освещение");
         lightingItem.setSelected(lightingEnabled);

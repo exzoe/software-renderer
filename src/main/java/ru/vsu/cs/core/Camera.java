@@ -141,7 +141,6 @@ public class Camera {
 
         Vector3f toPivot = pivot.sub(position).normalize();
 
-        // Определяем оси камеры
         Vector3f forward = target.sub(position).normalize();
         Vector3f right = forward.cross(up).normalize();
         Vector3f cameraUp = right.cross(forward).normalize();

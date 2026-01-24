@@ -15,9 +15,6 @@ import java.lang.reflect.Method;
 import java.util.List;
 
 public class RenderEngine {
-
-    // ---------------- PUBLIC API ----------------
-
     public static void renderScene(
             final GraphicsContext gc,
             final Camera camera,
@@ -34,10 +31,8 @@ public class RenderEngine {
         gc.clearRect(0, 0, width, height);
         if (zBuffer != null) zBuffer.clear();
 
-        // Оси (оставляем)
         renderAxes(gc, camera, width, height);
 
-        // матрицы 1 раз на сцену
         Matrix4f view = GraphicConveyor.getViewMatrix(camera);
         Matrix4f proj = GraphicConveyor.getProjectionMatrix(camera);
 
@@ -51,9 +46,6 @@ public class RenderEngine {
         }
     }
 
-    /**
-     * SSAA pipeline: рисуем в ssaa. resolve делает MainWindow.
-     */
     public static void renderSceneSSAA(
             final GraphicsContext gc, // оставлен для совместимости вызова
             final SupersampleBuffer ssaa,
@@ -79,11 +71,8 @@ public class RenderEngine {
             renderModelSSAA(ssaa, container, width, height, view, proj,
                     wireframe, useTexture, useLighting, light);
         }
-
-        // axes рисуем ПОСЛЕ resolve в MainWindow
     }
 
-    // ---------------- NORMAL PIPELINE ----------------
 
     private static void renderModelNormal(
             final PixelWriter pw,
@@ -117,17 +106,14 @@ public class RenderEngine {
             Vector3f v1 = mesh.vertices.get(i1);
             Vector3f v2 = mesh.vertices.get(i2);
 
-            // view-space позиции (для L из камеры)
             Vector3f p0v = mulPoint(mv, v0);
             Vector3f p1v = mulPoint(mv, v1);
             Vector3f p2v = mulPoint(mv, v2);
 
-            // нормали вершин (если нет — fallback на face)
             Vector3f n0 = getVertexNormal(mesh, p, 0, v0, v1, v2);
             Vector3f n1 = getVertexNormal(mesh, p, 1, v0, v1, v2);
             Vector3f n2 = getVertexNormal(mesh, p, 2, v0, v1, v2);
 
-            // корректно переносим нормали в view-space
             Vector3f n0v = transformNormalToView(placement, n0, view).normalize();
             Vector3f n1v = transformNormalToView(placement, n1, view).normalize();
             Vector3f n2v = transformNormalToView(placement, n2, view).normalize();
@@ -137,12 +123,10 @@ public class RenderEngine {
             ScreenV s2 = toScreen(mvp, width, height, v2, p, mesh, 2, p2v, n2v);
             if (s0 == null || s1 == null || s2 == null) continue;
 
-            // Fill + Z
             if (zBuffer != null) {
                 rasterizeTrianglePhongNormal(pw, zBuffer, s0, s1, s2, texInfo, useTexture, useLighting, light);
             }
 
-            // Wireframe + Z (как у тебя)
             if (wireframe && zBuffer != null) {
                 int lineArgb = 0xFF000000;
                 drawDepthLineNormal(pw, zBuffer, s0, s1, lineArgb);
@@ -182,7 +166,6 @@ public class RenderEngine {
 
         final int baseArgb = 0xFFD0D0D0;
 
-        // параметры света
         float ambient = 0.25f;
         float intensity = 1.0f;
         if (light != null) {
@@ -201,7 +184,6 @@ public class RenderEngine {
 
                 float b0 = w0 * invArea, b1 = w1 * invArea, b2 = w2 * invArea;
 
-                // perspective correct
                 float invW = b0 * a.invW + b1 * b.invW + b2 * c.invW;
                 if (invW <= 1e-8f) continue;
 
@@ -213,7 +195,6 @@ public class RenderEngine {
 
                 int argb = baseArgb;
 
-                // texture
                 if (useTexture && tex.pr != null && a.hasUV && b.hasUV && c.hasUV) {
                     float uOverW = b0 * a.uOverW + b1 * b.uOverW + b2 * c.uOverW;
                     float vOverW = b0 * a.vOverW + b1 * b.vOverW + b2 * c.vOverW;
@@ -222,27 +203,22 @@ public class RenderEngine {
                     argb = sampleTextureARGB(tex, u, v);
                 }
 
-                // lighting (Phong)
                 float k = 1.0f;
                 if (useLighting) {
-                    // нормаль в пикселе (perspective-correct)
                     float nx = (b0 * a.nxOverW + b1 * b.nxOverW + b2 * c.nxOverW) / invW;
                     float ny = (b0 * a.nyOverW + b1 * b.nyOverW + b2 * c.nyOverW) / invW;
                     float nz = (b0 * a.nzOverW + b1 * b.nzOverW + b2 * c.nzOverW) / invW;
                     Vector3f n = new Vector3f(nx, ny, nz).normalize();
 
-                    // позиция в пикселе (view-space) чтобы свет "из камеры"
                     float pxv = (b0 * a.pxOverW + b1 * b.pxOverW + b2 * c.pxOverW) / invW;
                     float pyv = (b0 * a.pyOverW + b1 * b.pyOverW + b2 * c.pyOverW) / invW;
                     float pzv = (b0 * a.pzOverW + b1 * b.pzOverW + b2 * c.pzOverW) / invW;
 
-                    // L: из точки к камере (0,0,0)
                     Vector3f L = new Vector3f(-pxv, -pyv, -pzv).normalize();
 
                     float ndotl = Math.max(0f, n.dot(L));
                     float diffuse = ndotl * intensity;
 
-                    // specular (дешево)
                     float spec = 0f;
                     if (ndotl > 0f) {
                         float shininess = 32f;
@@ -284,8 +260,6 @@ public class RenderEngine {
             }
         }
     }
-
-    // ---------------- SSAA PIPELINE ----------------
 
     private static void renderModelSSAA(
             final SupersampleBuffer ssaa,
@@ -468,8 +442,6 @@ public class RenderEngine {
         }
     }
 
-    // ---------------- Screen Vertex ----------------
-
     private static class ScreenV {
         float x, y;      // screen
         float invW;      // 1/clipW
@@ -479,10 +451,8 @@ public class RenderEngine {
         boolean hasUV;
         float uOverW, vOverW;
 
-        // view position (perspective-correct)
         float pxOverW, pyOverW, pzOverW;
 
-        // view normal (perspective-correct)
         float nxOverW, nyOverW, nzOverW;
     }
 
@@ -510,17 +480,14 @@ public class RenderEngine {
         s.zNdc = ndcZ;
         s.zOverW = ndcZ * s.invW;
 
-        // view pos
         s.pxOverW = posView.getX() * s.invW;
         s.pyOverW = posView.getY() * s.invW;
         s.pzOverW = posView.getZ() * s.invW;
 
-        // view normal
         s.nxOverW = normalView.getX() * s.invW;
         s.nyOverW = normalView.getY() * s.invW;
         s.nzOverW = normalView.getZ() * s.invW;
 
-        // UV
         if (p.getTextureVertexIndices() != null
                 && p.getTextureVertexIndices().size() == 3
                 && mesh.textureVertices != null
@@ -538,7 +505,6 @@ public class RenderEngine {
         return s;
     }
 
-    // ---------------- Normals ----------------
 
     private static Vector3f getVertexNormal(Model mesh, Polygon p, int corner, Vector3f v0, Vector3f v1, Vector3f v2) {
         if (mesh.normals != null && !mesh.normals.isEmpty()
@@ -546,15 +512,9 @@ public class RenderEngine {
             int ni = p.getNormalIndices().get(corner);
             if (ni >= 0 && ni < mesh.normals.size()) return mesh.normals.get(ni);
         }
-        // fallback: face normal
         return v1.sub(v0).cross(v2.sub(v0)).normalize();
     }
 
-    /**
-     * Корректный перенос нормали:
-     * world: nW = R * (nLocal / S)
-     * view:  nV = viewRotation * nW
-     */
     private static Vector3f transformNormalToView(Placement pl, Vector3f nLocal, Matrix4f view) {
         Vector3f s = pl.getS();
         float sx = Math.max(1e-6f, s.getX());
@@ -573,8 +533,6 @@ public class RenderEngine {
         float z = vm[2][0]*nWorld.getX() + vm[2][1]*nWorld.getY() + vm[2][2]*nWorld.getZ();
         return new Vector3f(x, y, z).normalize();
     }
-
-    // ---------------- Texture ----------------
 
     private static class TexInfo {
         PixelReader pr;
@@ -608,8 +566,6 @@ public class RenderEngine {
         Color c = tex.pr.getColor(clampInt(x, 0, tex.w - 1), clampInt(y, 0, tex.h - 1));
         return colorToArgb(c);
     }
-
-    // ---------------- Helpers (оставляем) ----------------
 
     private static float edge(float ax, float ay, float bx, float by, float px, float py) {
         return (bx - ax) * (py - ay) - (by - ay) * (px - ax);
@@ -655,7 +611,6 @@ public class RenderEngine {
         return (a << 24) | (r << 16) | (g << 8) | b;
     }
 
-    // ---------------- Light access ----------------
 
     private static LightSource getMainLightSafe(Scene3D scene) {
         if (scene == null) return null;
@@ -676,8 +631,6 @@ public class RenderEngine {
 
         return null;
     }
-
-    // ---------------- Axes (оставил твою логику) ----------------
 
     public static void renderAxes(
             final GraphicsContext gc,

@@ -2,9 +2,6 @@ package ru.vsu.cs.render;
 
 import java.util.Arrays;
 
-/**
- * ZBuffer хранит depth в диапазоне [0..1], где 0 ближе, 1 дальше.
- */
 public class ZBuffer {
     private final float[][] buffer;
     private final int width;

@@ -7,22 +7,16 @@ import java.util.ArrayList;
 
 public class Scene3D {
 
-    // ---- модели ----
     private final ArrayList<ModelContainer> modelContainers = new ArrayList<>();
-
-    // ---- камеры (добавлено) ----
     private final CameraManager cameraManager = new CameraManager();
 
-    // ---- освещение (если у тебя есть LightSource, оставляем) ----
     private LightSource mainLight;
 
-    // ========== MODELS API ==========
 
     public ArrayList<ModelContainer> getModelContainers() {
         return modelContainers;
     }
 
-    /** если у тебя уже был addModel(Model) — оставляем совместимость */
     public void addModel(Model model) {
         if (model == null) return;
         modelContainers.add(new ModelContainer(model, "Model_" + modelContainers.size()));
@@ -40,7 +34,6 @@ public class Scene3D {
         modelContainers.clear();
     }
 
-    // ========== CAMERA API (НОВОЕ) ==========
 
     public CameraManager getCameraManager() {
         return cameraManager;
@@ -50,7 +43,6 @@ public class Scene3D {
         return cameraManager.getActiveCamera();
     }
 
-    // ========== LIGHT API (если нужно) ==========
 
     public LightSource getMainLight() {
         return mainLight;

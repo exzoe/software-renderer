@@ -10,12 +10,11 @@ public class CameraManager {
     private int activeCameraIndex = 0;
 
     public CameraManager() {
-        // можно добавить камеру по умолчанию
         Camera defaultCam = new Camera(
                 new Vector3f(0, 0, 50),
                 new Vector3f(0, 0, 0),
                 Config.cameraFov,
-                16f/9f, // можно потом передавать актуальное соотношение
+                16f/9f,
                 Config.cameraNearPlane,
                 Config.cameraFarPlane
         );

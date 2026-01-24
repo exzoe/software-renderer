@@ -17,15 +17,11 @@ public class TriangleRasterizer {
         this.height = zBuffer.getHeight();
     }
 
-    /**
-     * a,b,c: Vector4f(screenX, screenY, zOverW, invW)
-     */
     public void drawTriangle(Vector4f a, Vector4f b, Vector4f c, Color color) {
         float ax = a.getX(), ay = a.getY();
         float bx = b.getX(), by = b.getY();
         float cx = c.getX(), cy = c.getY();
 
-        // bounding box
         int minX = (int) Math.max(0, Math.floor(Math.min(ax, Math.min(bx, cx))));
         int maxX = (int) Math.min(width - 1, Math.ceil(Math.max(ax, Math.max(bx, cx))));
         int minY = (int) Math.max(0, Math.floor(Math.min(ay, Math.min(by, cy))));
@@ -34,7 +30,6 @@ public class TriangleRasterizer {
         float area = edge(ax, ay, bx, by, cx, cy);
         if (Math.abs(area) < 1e-6f) return;
 
-        // фикс ориентации (CW/CCW)
         float sign = area > 0 ? 1f : -1f;
         area *= sign;
         float invArea = 1f / area;
@@ -56,7 +51,6 @@ public class TriangleRasterizer {
                 float b1 = w1 * invArea;
                 float b2 = w2 * invArea;
 
-                // perspective-correct depth
                 float invW = b0 * a.getW() + b1 * b.getW() + b2 * c.getW();
                 if (invW <= 1e-8f) continue;
 

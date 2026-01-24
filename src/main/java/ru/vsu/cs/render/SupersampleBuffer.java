@@ -2,10 +2,6 @@ package ru.vsu.cs.render;
 
 import javafx.scene.image.PixelWriter;
 
-/**
- * SupersampleBuffer: хранит hi-res буферы цвета и глубины.
- * depth хранится в диапазоне [0..1], где 0 ближе, 1 дальше.
- */
 public class SupersampleBuffer {
 
     private final int outW;
@@ -41,16 +37,11 @@ public class SupersampleBuffer {
     public int getHiW() { return hiW; }
     public int getHiH() { return hiH; }
 
-    /** Очистка цветом + глубиной (depth=1.0f) */
     public void clear(int argb) {
         java.util.Arrays.fill(color, argb);
         java.util.Arrays.fill(depth, 1.0f);
     }
 
-    /**
-     * Depth test + set в hi-res координатах.
-     * x,y: [0..hiW-1], [0..hiH-1]
-     */
     public boolean testAndSet(int x, int y, float depth01, int argb) {
         if (x < 0 || x >= hiW || y < 0 || y >= hiH) return false;
         if (depth01 < 0f || depth01 > 1f) return false;
@@ -64,13 +55,11 @@ public class SupersampleBuffer {
         return false;
     }
 
-    /** Только запись цвета (без depth test) */
     public void setColor(int x, int y, int argb) {
         if (x < 0 || x >= hiW || y < 0 || y >= hiH) return;
         color[y * hiW + x] = argb;
     }
 
-    /** Downsample (box filter) -> PixelWriter */
     public void resolveTo(PixelWriter pw) {
         if (pw == null) return;
 
@@ -104,10 +93,6 @@ public class SupersampleBuffer {
         }
     }
 
-    /**
-     * Опционально: перенос глубины из SSAA в обычный ZBuffer (min по блоку).
-     * Это полезно, если ты хочешь потом поверх рисовать что-то с обычным zBuffer.
-     */
     public void resolveDepthTo(ru.vsu.cs.render.ZBuffer zBuffer) {
         if (zBuffer == null) return;
         if (zBuffer.getWidth() != outW || zBuffer.getHeight() != outH) return;
@@ -126,13 +111,11 @@ public class SupersampleBuffer {
                     }
                 }
 
-                // записываем через testAndSet, чтобы соблюсти логику ZBuffer
                 zBuffer.testAndSet(x, y, best);
             }
         }
     }
 
-    /** Чтобы WireframeAA не ругался на toArgb */
     public static int toArgb(javafx.scene.paint.Color c) {
         int a = (int) Math.round(c.getOpacity() * 255.0);
         int r = (int) Math.round(c.getRed() * 255.0);
