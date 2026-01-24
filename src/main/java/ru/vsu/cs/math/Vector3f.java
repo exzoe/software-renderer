@@ -14,8 +14,11 @@ public class Vector3f {
     }
 
     public Vector3f(Vector3f vec) {
+        Objects.requireNonNull(vec, "Vector3f не может быть null");
         setVector(vec.vector);
     }
+
+    // --------- базовые операции ---------
 
     public Vector3f mulInPlace(float num) {
         MathUtil.vectorMultiplyByScalarInPlace(this.vector, num);
@@ -57,11 +60,19 @@ public class Vector3f {
         return new Vector3f(arr);
     }
 
+    // --------- длина / нормализация ---------
+
+    /** ✅ ДОБАВЛЕНО: длина вектора */
     public float getLength() {
         float x = vector[0];
         float y = vector[1];
         float z = vector[2];
         return (float) Math.sqrt(x * x + y * y + z * z);
+    }
+
+    /** alias для совместимости */
+    public float length() {
+        return getLength();
     }
 
     public Vector3f normalize() {
@@ -74,6 +85,8 @@ public class Vector3f {
         this.vector[2] /= len;
         return this;
     }
+
+    // --------- скалярное/векторное ---------
 
     public float dot(Vector3f vec) {
         return MathUtil.vectorScalarProduct(this.vector, vec.vector);
@@ -96,17 +109,11 @@ public class Vector3f {
         return new Vector3f(result);
     }
 
-    public float getX() {
-        return vector[0];
-    }
+    // --------- геттеры / сеттеры ---------
 
-    public float getY() {
-        return vector[1];
-    }
-
-    public float getZ() {
-        return vector[2];
-    }
+    public float getX() { return vector[0]; }
+    public float getY() { return vector[1]; }
+    public float getZ() { return vector[2]; }
 
     public float[] getVector() {
         float[] copy = new float[3];
@@ -131,10 +138,13 @@ public class Vector3f {
     }
 
     public boolean isBetweenNAndF() {
-        return ((vector[0] > -1 && vector[0] < 1) && (vector[1] > -1 && vector[1] < 1) && (vector[2] > -1 && vector[2] < 1));
+        return ((vector[0] > -1 && vector[0] < 1)
+                && (vector[1] > -1 && vector[1] < 1)
+                && (vector[2] > -1 && vector[2] < 1));
     }
 
     public Vector3f negate() {
+        // оставил твою логику как была
         return new Vector3f(-getX(), -getY(), getZ());
     }
 }

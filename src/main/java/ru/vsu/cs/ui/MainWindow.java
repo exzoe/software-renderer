@@ -28,6 +28,12 @@ import ru.vsu.cs.render.ZBuffer;
 import java.io.File;
 import java.nio.file.Files;
 import java.util.HashMap;
+import javafx.scene.image.WritableImage;
+import ru.vsu.cs.render.SupersampleBuffer;
+import ru.vsu.cs.render.WireframeAA;
+import ru.vsu.cs.core.CameraManager;
+import ru.vsu.cs.math.Vector3f;
+
 
 public class MainWindow extends BorderPane {
     private MenuBar menuBar;
@@ -52,6 +58,16 @@ public class MainWindow extends BorderPane {
     private Timeline inputTimeline;
     private ZBuffer zBuffer;
 
+    private final int ssaaFactor = 2;
+    private boolean ssaaEnabled = true;
+
+
+    private ru.vsu.cs.render.SupersampleBuffer ssaa;
+
+
+    private boolean antialiasingEnabled = true;
+    private int aaScale = 2;
+
     public MainWindow() {
         initializeComponents();
         setupLayout();
@@ -60,20 +76,26 @@ public class MainWindow extends BorderPane {
     }
 
     private void initializeComponents() {
+        // 1) Сцена должна быть создана ДО UI, потому что createSideBar()
+        //    (и панели внутри) используют scene3D / cameraManager / modelsList и т.д.
+        scene3D = new Scene3D();
+
+        // 2) Canvas + буферы
+        renderCanvas = new Canvas(900, 700);
+        zBuffer = new ZBuffer((int) renderCanvas.getWidth(), (int) renderCanvas.getHeight());
+
+        // 3) Активная камера из менеджера сцены
+        currentCamera = scene3D.getActiveCamera();
+        if (currentCamera != null) {
+            currentCamera.setAspectRatio((float) (renderCanvas.getWidth() / renderCanvas.getHeight()));
+        }
+
+        // 4) UI (после scene3D, иначе sidebar может упасть)
         menuBar = createMenuBar();
         sideBar = createSideBar();
-        renderCanvas = new Canvas(900, 700);
         statusBar = new StatusBar();
-
-        renderCanvas = new Canvas(900, 700);
-        zBuffer = new ZBuffer((int)renderCanvas.getWidth(), (int)renderCanvas.getHeight());
-
-
-        scene3D = new Scene3D();
-        currentCamera = new Camera(Config.cameraPosition, Config.cameraTarget, Config.cameraFov,
-                (float) (renderCanvas.getWidth()/renderCanvas.getHeight()),
-                Config.cameraNearPlane, Config.cameraFarPlane);
     }
+
 
     private void setupLayout() {
         this.setTop(menuBar);
@@ -87,9 +109,9 @@ public class MainWindow extends BorderPane {
     }
 
     private MenuBar createMenuBar() {
-        MenuBar menuBar = new MenuBar();
+        MenuBar mb = new MenuBar();
 
-        // ---------- Файл ----------
+        // ===== Файл =====
         Menu fileMenu = new Menu("Файл");
 
         MenuItem openModelItem = new MenuItem("Открыть модель...");
@@ -104,15 +126,9 @@ public class MainWindow extends BorderPane {
         MenuItem exitItem = new MenuItem("Выход");
         exitItem.setOnAction(e -> System.exit(0));
 
-        fileMenu.getItems().addAll(
-                openModelItem,
-                saveModelItem,
-                saveModelOriginal,
-                new SeparatorMenuItem(),
-                exitItem
-        );
+        fileMenu.getItems().addAll(openModelItem, saveModelItem, saveModelOriginal, new SeparatorMenuItem(), exitItem);
 
-        // ---------- Правка ----------
+        // ===== Правка =====
         Menu editMenu = new Menu("Правка");
 
         MenuItem clearSceneItem = new MenuItem("Очистить сцену");
@@ -123,18 +139,14 @@ public class MainWindow extends BorderPane {
 
         editMenu.getItems().addAll(clearSceneItem, deleteSelectedItem);
 
-        // ---------- Вид / Рендер ----------
+        // ===== Вид =====
         Menu viewMenu = new Menu("Вид");
-
-        // ВАЖНО: эти поля должны быть в MainWindow:
-        // private boolean wireframeEnabled = false;
-        // private boolean textureEnabled = false;
-        // private boolean lightingEnabled = false;
 
         CheckMenuItem wireframeItem = new CheckMenuItem("Отрисовка сетки");
         wireframeItem.setSelected(wireframeEnabled);
         wireframeItem.setOnAction(e -> {
             wireframeEnabled = wireframeItem.isSelected();
+            statusBar.setStatus("Сетка: " + (wireframeEnabled ? "вкл" : "выкл"));
             render();
         });
 
@@ -142,6 +154,7 @@ public class MainWindow extends BorderPane {
         textureItem.setSelected(textureEnabled);
         textureItem.setOnAction(e -> {
             textureEnabled = textureItem.isSelected();
+            statusBar.setStatus("Текстуры: " + (textureEnabled ? "вкл" : "выкл"));
             render();
         });
 
@@ -149,28 +162,24 @@ public class MainWindow extends BorderPane {
         lightingItem.setSelected(lightingEnabled);
         lightingItem.setOnAction(e -> {
             lightingEnabled = lightingItem.isSelected();
+            statusBar.setStatus("Освещение: " + (lightingEnabled ? "вкл" : "выкл"));
             render();
         });
 
-        MenuItem loadTextureItem = new MenuItem("Загрузить текстуру...");
-        loadTextureItem.setOnAction(e -> addTextureToModel());
+        CheckMenuItem ssaaItem = new CheckMenuItem("Сглаживание SSAA x2");
+        ssaaItem.setSelected(ssaaEnabled);
+        ssaaItem.setOnAction(e -> {
+            ssaaEnabled = ssaaItem.isSelected();
+            statusBar.setStatus("SSAA x2: " + (ssaaEnabled ? "вкл" : "выкл"));
+            render();
+        });
 
-        MenuItem removeTextureItem = new MenuItem("Убрать текстуру");
-        removeTextureItem.setOnAction(e -> removeTextureFromModel());
+        viewMenu.getItems().addAll(wireframeItem, textureItem, lightingItem, new SeparatorMenuItem(), ssaaItem);
 
-        viewMenu.getItems().addAll(
-                wireframeItem,
-                textureItem,
-                lightingItem,
-                new SeparatorMenuItem(),
-                loadTextureItem,
-                removeTextureItem
-        );
-
-        // ---------- Собираем ----------
-        menuBar.getMenus().addAll(fileMenu, editMenu, viewMenu);
-        return menuBar;
+        mb.getMenus().addAll(fileMenu, editMenu, viewMenu);
+        return mb;
     }
+
 
 
     private ScrollPane createSideBar() {
@@ -267,73 +276,167 @@ public class MainWindow extends BorderPane {
         return new TitledPane("Объекты", objectsBox);
     }
 
+    private ComboBox<String> camerasCombo;
+    private TextField camEyeX, camEyeY, camEyeZ;
+    private TextField camTargetX, camTargetY, camTargetZ;
+
     private TitledPane createCamerasPane() {
         VBox camerasBox = new VBox(8);
         camerasBox.setStyle("-fx-padding: 8;");
 
         Label camerasLabel = new Label("Камеры:");
-        ComboBox<String> camerasCombo = new ComboBox<>();
-        camerasCombo.getItems().addAll("Камера 1", "Камера 2");
-        camerasCombo.setValue("Камера 1");
+
+        camerasCombo = new ComboBox<>();
         camerasCombo.setPrefWidth(250);
+
+        refreshCamerasCombo();
 
         GridPane cameraParams = new GridPane();
         cameraParams.setHgap(5);
         cameraParams.setVgap(5);
         cameraParams.setStyle("-fx-padding: 5;");
 
-        ColumnConstraints labelCol = new ColumnConstraints();
-        labelCol.setMinWidth(90);
-        labelCol.setPrefWidth(90);
-
-        ColumnConstraints fieldCol = new ColumnConstraints();
-        fieldCol.setMinWidth(140);
-        fieldCol.setPrefWidth(140);
-
-        cameraParams.getColumnConstraints().addAll(labelCol, fieldCol);
-
         Label positionLabel = new Label("Позиция:");
-        positionLabel.setMinWidth(85);
         cameraParams.add(positionLabel, 0, 0);
 
         HBox eyeBox = new HBox(3);
-        TextField eyeX = createCompactNumberField("0");
-        TextField eyeY = createCompactNumberField("0");
-        TextField eyeZ = createCompactNumberField("5");
-        eyeBox.getChildren().addAll(eyeX, eyeY, eyeZ);
-        eyeBox.setAlignment(Pos.CENTER_LEFT);
+        camEyeX = createCompactNumberField("0");
+        camEyeY = createCompactNumberField("0");
+        camEyeZ = createCompactNumberField("50");
+        eyeBox.getChildren().addAll(camEyeX, camEyeY, camEyeZ);
         cameraParams.add(eyeBox, 1, 0);
 
-        Label directionLabel = new Label("Направление:");
-        directionLabel.setMinWidth(85);
-        cameraParams.add(directionLabel, 0, 1);
+        Label targetLabel = new Label("Цель:");
+        cameraParams.add(targetLabel, 0, 1);
 
         HBox targetBox = new HBox(3);
-        TextField targetX = createCompactNumberField("0");
-        TextField targetY = createCompactNumberField("0");
-        TextField targetZ = createCompactNumberField("0");
-        targetBox.getChildren().addAll(targetX, targetY, targetZ);
-        targetBox.setAlignment(Pos.CENTER_LEFT);
+        camTargetX = createCompactNumberField("0");
+        camTargetY = createCompactNumberField("0");
+        camTargetZ = createCompactNumberField("0");
+        targetBox.getChildren().addAll(camTargetX, camTargetY, camTargetZ);
         cameraParams.add(targetBox, 1, 1);
 
-        HBox cameraButtons = new HBox(5);
+        HBox cameraButtons = new HBox(6);
         cameraButtons.setAlignment(Pos.CENTER);
-        cameraButtons.setStyle("-fx-padding: 5 0 0 0;");
 
-        Button addCameraBtn = new Button("Добавить");
-        addCameraBtn.setPrefWidth(100);
-        addCameraBtn.setOnAction(e -> addCamera());
+        Button addBtn = new Button("Добавить");
+        addBtn.setPrefWidth(100);
+        addBtn.setOnAction(e -> {
+            // ✅ добавим новую камеру как копию активной (или дефолтную)
+            Camera cur = scene3D.getCameraManager().getActiveCamera();
+            Camera newCam;
+            if (cur != null) {
+                newCam = new Camera(
+                        new Vector3f(cur.getPosition()), // копия
+                        new Vector3f(cur.getTarget()),
+                        cur.getFov(),
+                        cur.getAspectRatio(),
+                        cur.getNearPlane(),
+                        cur.getFarPlane()
+                );
+            } else {
+                newCam = new Camera(
+                        new Vector3f(0,0,50),
+                        new Vector3f(0,0,0),
+                        Config.cameraFov,
+                        getAspectRatio(),
+                        Config.cameraNearPlane,
+                        Config.cameraFarPlane
+                );
+            }
+            scene3D.getCameraManager().addCamera(newCam);
 
-        Button removeCameraBtn = new Button("Удалить");
-        removeCameraBtn.setPrefWidth(100);
-        removeCameraBtn.setOnAction(e -> removeCamera());
+            refreshCamerasCombo();
+            loadActiveCameraToFields();
+            currentCamera = scene3D.getCameraManager().getActiveCamera();
+            currentCamera.setAspectRatio(getAspectRatio());
+            render();
+        });
 
-        cameraButtons.getChildren().addAll(addCameraBtn, removeCameraBtn);
+        Button removeBtn = new Button("Удалить");
+        removeBtn.setPrefWidth(100);
+        removeBtn.setOnAction(e -> {
+            int idx = scene3D.getCameraManager().getActiveCameraIndex();
+            // ✅ не даём удалить последнюю камеру
+            if (scene3D.getCameraManager().getCameras().size() <= 1) return;
+
+            scene3D.getCameraManager().removeCamera(idx);
+
+            refreshCamerasCombo();
+            currentCamera = scene3D.getCameraManager().getActiveCamera();
+            if (currentCamera != null) currentCamera.setAspectRatio(getAspectRatio());
+            loadActiveCameraToFields();
+            render();
+        });
+
+        Button applyBtn = new Button("Применить");
+        applyBtn.setPrefWidth(100);
+        applyBtn.setOnAction(e -> {
+            applyCameraFieldsToActive();
+            render();
+        });
+
+        cameraButtons.getChildren().addAll(addBtn, removeBtn, applyBtn);
+
+        camerasCombo.setOnAction(e -> {
+            int idx = camerasCombo.getSelectionModel().getSelectedIndex();
+            scene3D.getCameraManager().setActiveCamera(idx);
+            currentCamera = scene3D.getCameraManager().getActiveCamera();
+            if (currentCamera != null) currentCamera.setAspectRatio(getAspectRatio());
+            loadActiveCameraToFields();
+            render();
+        });
+
+        loadActiveCameraToFields();
 
         camerasBox.getChildren().addAll(camerasLabel, camerasCombo, cameraParams, cameraButtons);
-
         return new TitledPane("Камеры", camerasBox);
     }
+
+    private void refreshCamerasCombo() {
+        camerasCombo.getItems().clear();
+        int count = scene3D.getCameraManager().getCameras().size();
+        for (int i = 0; i < count; i++) {
+            camerasCombo.getItems().add("Камера " + (i + 1));
+        }
+        if (count > 0) {
+            camerasCombo.getSelectionModel().select(scene3D.getCameraManager().getActiveCameraIndex());
+        }
+    }
+
+    private void loadActiveCameraToFields() {
+        Camera cam = scene3D.getCameraManager().getActiveCamera();
+        if (cam == null) return;
+
+        Vector3f pos = cam.getPosition();
+        Vector3f tgt = cam.getTarget();
+
+        camEyeX.setText(formatFloat(pos.getX(), 2));
+        camEyeY.setText(formatFloat(pos.getY(), 2));
+        camEyeZ.setText(formatFloat(pos.getZ(), 2));
+
+        camTargetX.setText(formatFloat(tgt.getX(), 2));
+        camTargetY.setText(formatFloat(tgt.getY(), 2));
+        camTargetZ.setText(formatFloat(tgt.getZ(), 2));
+    }
+
+    private void applyCameraFieldsToActive() {
+        Camera cam = scene3D.getCameraManager().getActiveCamera();
+        if (cam == null) return;
+
+        float px = parseFloat(camEyeX.getText(), 0);
+        float py = parseFloat(camEyeY.getText(), 0);
+        float pz = parseFloat(camEyeZ.getText(), 50);
+
+        float tx = parseFloat(camTargetX.getText(), 0);
+        float ty = parseFloat(camTargetY.getText(), 0);
+        float tz = parseFloat(camTargetZ.getText(), 0);
+
+        cam.setPosition(new Vector3f(px, py, pz));
+        cam.setTarget(new Vector3f(tx, ty, tz));
+        cam.setAspectRatio(getAspectRatio());
+    }
+
 
     private TitledPane createLightingPane() {
         VBox lightingBox = new VBox(8);
@@ -621,19 +724,23 @@ public class MainWindow extends BorderPane {
     }
 
     private void toggleWireframe(boolean enabled) {
-        showAlert("Info", "Wireframe", "Режим сетки: " + (enabled ? "включен" : "выключен"));
+        wireframeEnabled = enabled;
+        statusBar.setStatus("Сетка: " + (enabled ? "вкл" : "выкл"));
         render();
     }
 
     private void toggleTexture(boolean enabled) {
-        showAlert("Info", "Texture", "Текстура: " + (enabled ? "включена" : "выключена"));
+        textureEnabled = enabled;
+        statusBar.setStatus("Текстуры: " + (enabled ? "вкл" : "выкл"));
         render();
     }
 
     private void toggleLighting(boolean enabled) {
-        showAlert("Info", "Lighting", "Освещение: " + (enabled ? "включено" : "выключено"));
+        lightingEnabled = enabled;
+        statusBar.setStatus("Освещение: " + (enabled ? "вкл" : "выкл"));
         render();
     }
+
 
     private void addTextureToModel() {
         if (currentModelContainer == null) {
@@ -737,23 +844,72 @@ public class MainWindow extends BorderPane {
     }
 
     private void recalculateNormals() {
-        showAlert("Info", "Recalculate Normals", "Пересчет нормалей будет реализован позже");
+        if (currentModelContainer == null) return;
+        try {
+            Model m = currentModelContainer.getModel();
+            ru.vsu.cs.geometry.Normals.recomputeSmoothNormalsWithCrease(m, 60f); // например 60°
+            render();
+            statusBar.setStatus("Нормали пересчитаны (crease 60°)");
+        } catch (Exception e) {
+            ErrorHandler.showError("Нормали", "Не удалось пересчитать нормали", e);
+        }
     }
+
 
     private void render() {
         GraphicsContext gc = renderCanvas.getGraphicsContext2D();
+
         int w = (int) renderCanvas.getWidth();
         int h = (int) renderCanvas.getHeight();
+        if (w <= 0 || h <= 0) return;
 
+        // обычный ZBuffer под экран
         if (zBuffer == null || zBuffer.getWidth() != w || zBuffer.getHeight() != h) {
             zBuffer = new ru.vsu.cs.render.ZBuffer(w, h);
         }
 
-        RenderEngine.renderScene(gc, currentCamera, scene3D, w, h, zBuffer,
-                wireframeEnabled, textureEnabled, lightingEnabled);
+        if (ssaaEnabled) {
+            int factor = 2;
+
+            if (ssaa == null || ssaa.getOutW() != w || ssaa.getOutH() != h || ssaa.getFactor() != factor) {
+                ssaa = new ru.vsu.cs.render.SupersampleBuffer(w, h, factor);
+            } else {
+                ssaa.clear(0xFFFFFFFF);
+            }
+
+            // рисуем в SSAA (заливка + сетка + z)
+            RenderEngine.renderSceneSSAA(
+                    gc,
+                    ssaa,
+                    currentCamera,
+                    scene3D,
+                    w, h,
+                    wireframeEnabled,
+                    textureEnabled,
+                    lightingEnabled
+            );
+
+            // выводим на экран
+            gc.clearRect(0, 0, w, h);
+            ssaa.resolveTo(gc.getPixelWriter());
+
+            // оси рисуем поверх (иначе ssaa их затрет)
+            RenderEngine.renderAxes(gc, currentCamera, w, h);
+
+        } else {
+            // обычный путь
+            RenderEngine.renderScene(
+                    gc,
+                    currentCamera,
+                    scene3D,
+                    w, h,
+                    zBuffer,
+                    wireframeEnabled,
+                    textureEnabled,
+                    lightingEnabled
+            );
+        }
     }
-
-
 
 
 

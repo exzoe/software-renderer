@@ -6,63 +6,57 @@ import ru.vsu.cs.geometry.ModelContainer;
 import java.util.ArrayList;
 
 public class Scene3D {
-    private ArrayList<ModelContainer> modelContainers;
-    private ArrayList<Camera> cameras;
-    private ArrayList<LightSource> lightSources;
 
-    public Scene3D() {
-        modelContainers = new ArrayList<>();
-        cameras = new ArrayList<>();
-        lightSources = new ArrayList<>();
+    // ---- модели ----
+    private final ArrayList<ModelContainer> modelContainers = new ArrayList<>();
 
-        lightSources.add(new ru.vsu.cs.core.LightSource(0, 1, 1, 1.0f));
+    // ---- камеры (добавлено) ----
+    private final CameraManager cameraManager = new CameraManager();
+
+    // ---- освещение (если у тебя есть LightSource, оставляем) ----
+    private LightSource mainLight;
+
+    // ========== MODELS API ==========
+
+    public ArrayList<ModelContainer> getModelContainers() {
+        return modelContainers;
     }
 
-    public ru.vsu.cs.core.LightSource getMainLight() {
-        return lightSources.isEmpty() ? null : lightSources.get(0);
-    }
-
-
-    public void clear() {
-        modelContainers.clear();
-        lightSources.clear();
+    /** если у тебя уже был addModel(Model) — оставляем совместимость */
+    public void addModel(Model model) {
+        if (model == null) return;
+        modelContainers.add(new ModelContainer(model, "Model_" + modelContainers.size()));
     }
 
     public void addModelContainer(ModelContainer container) {
-        modelContainers.add(container);
+        if (container != null) modelContainers.add(container);
     }
 
     public void removeModelContainer(ModelContainer container) {
         modelContainers.remove(container);
     }
 
-    public ArrayList<ModelContainer> getModelContainers() {
-        return modelContainers;
+    public void clear() {
+        modelContainers.clear();
     }
 
-    public ArrayList<Model> getModels() {
-        ArrayList<Model> models = new ArrayList<>();
-        for (ModelContainer container : modelContainers) {
-            models.add(container.getModel());
-        }
-        return models;
+    // ========== CAMERA API (НОВОЕ) ==========
+
+    public CameraManager getCameraManager() {
+        return cameraManager;
     }
 
-    public void addModel(Model model) {
-        String name = "Model_" + (modelContainers.size() + 1);
-        modelContainers.add(new ModelContainer(model, name));
+    public Camera getActiveCamera() {
+        return cameraManager.getActiveCamera();
     }
 
-    public void removeModel(Model model) {
-        ModelContainer toRemove = null;
-        for (ModelContainer container : modelContainers) {
-            if (container.getModel() == model) {
-                toRemove = container;
-                break;
-            }
-        }
-        if (toRemove != null) {
-            modelContainers.remove(toRemove);
-        }
+    // ========== LIGHT API (если нужно) ==========
+
+    public LightSource getMainLight() {
+        return mainLight;
+    }
+
+    public void setMainLight(LightSource mainLight) {
+        this.mainLight = mainLight;
     }
 }

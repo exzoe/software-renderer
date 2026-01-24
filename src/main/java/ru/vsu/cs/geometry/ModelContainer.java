@@ -13,7 +13,7 @@ public class ModelContainer {
     private Placement placement;
     private String name;
 
-    private Texture texture; // ✅ добавили
+    private Texture texture = null; // ✅ явно
 
     public ModelContainer(Model model, String name) {
         this.model = model;
@@ -27,14 +27,15 @@ public class ModelContainer {
 
     public void setPlacement(Placement placement) { this.placement = placement; }
 
-    // ✅ текстура
     public Texture getTexture() { return texture; }
     public void setTexture(Texture texture) { this.texture = texture; }
     public void removeTexture() { this.texture = null; }
+    public boolean hasTexture() { return texture != null && texture.isValid(); }
 
     public Model applyPlacementToModel() {
         Model transformedModel = new Model();
         Matrix4f modelMatrix = GraphicConveyor.getModelMatrix(placement);
+
         for (Vector3f vertex : model.vertices) {
             Vector4f vertex4f = vertex.to4f();
             Vector4f transformed = modelMatrix.mul(vertex4f);

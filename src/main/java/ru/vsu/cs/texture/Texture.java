@@ -54,8 +54,8 @@ public class Texture {
         return image != null ? (int) image.getHeight() : 0;
     }
 
-    // ✅ удобно для рендера
     public PixelReader getPixelReader() {
         return image != null ? image.getPixelReader() : null;
     }
+
 }
