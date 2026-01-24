@@ -662,6 +662,7 @@ public class MainWindow extends BorderPane {
             try {
                 String content = Files.readString(file.toPath());
                 Model loadedModel = ObjReader.readAndTriangulate(content);
+                ru.vsu.cs.geometry.Normals.recomputeSmoothNormalsWelded(loadedModel, 60.0f, 1e-5f);
 
                 scene3D.addModel(loadedModel);
 
@@ -844,16 +845,22 @@ public class MainWindow extends BorderPane {
     }
 
     private void recalculateNormals() {
-        if (currentModelContainer == null) return;
+        if (currentModelContainer == null || currentModelContainer.getModel() == null) return;
+
         try {
-            Model m = currentModelContainer.getModel();
-            ru.vsu.cs.geometry.Normals.recomputeSmoothNormalsWithCrease(m, 60f); // например 60°
+            // 60° — обычный вариант. Если хочешь "без граней вообще" — поставь 180.
+            ru.vsu.cs.geometry.Normals.recomputeSmoothNormalsWelded(
+                    currentModelContainer.getModel(),
+                    60.0f,
+                    1e-5f
+            );
+            statusBar.setStatus("Нормали пересчитаны (smooth + weld)");
             render();
-            statusBar.setStatus("Нормали пересчитаны (crease 60°)");
         } catch (Exception e) {
             ErrorHandler.showError("Нормали", "Не удалось пересчитать нормали", e);
         }
     }
+
 
 
     private void render() {

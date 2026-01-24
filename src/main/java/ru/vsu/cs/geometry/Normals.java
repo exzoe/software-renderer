@@ -2,89 +2,119 @@ package ru.vsu.cs.geometry;
 
 import ru.vsu.cs.math.Vector3f;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 public class Normals {
 
     /**
-     * Корректное сглаживание с учетом "жестких" ребер:
-     * - Строим нормаль каждой грани (треугольника)
-     * - Для каждого угла треугольника усредняем нормали соседних граней вокруг этой вершины,
-     *   но только если угол между нормалями <= creaseAngleDeg
-     * - В результате: normals = per-corner, polygon.normalIndices = новые индексы (по 3 на треугольник)
+     * Сглаживание "по уму":
+     * - Weld по позиции (вершины с одинаковыми координатами считаем одной группой)
+     * - Crease angle: сглаживаем только с полигонами, у которых угол <= creaseAngleDeg
+     * - Нормали per-corner: polygon.normalIndices указывают на нормали для каждого угла треугольника
+     *
+     * Если хочешь гладить ВСЁ — поставь creaseAngleDeg = 180.
      */
-    public static void recomputeSmoothNormalsWithCrease(Model model, float creaseAngleDeg) {
+    public static void recomputeSmoothNormalsWelded(Model model, float creaseAngleDeg, float epsilon) {
         if (model == null || model.vertices == null || model.polygons == null) return;
         if (model.vertices.isEmpty() || model.polygons.isEmpty()) return;
 
-        float cosCrease = (float) Math.cos(Math.toRadians(creaseAngleDeg));
+        final float cosCrease = (float) Math.cos(Math.toRadians(creaseAngleDeg));
 
-        int polyCount = model.polygons.size();
+        // 1) face normals (для треугольников)
+        int faceCount = model.polygons.size();
+        Vector3f[] faceN = new Vector3f[faceCount];
 
-        // 1) face normals
-        Vector3f[] faceN = new Vector3f[polyCount];
-
-        // adjacency: vertex -> polygons using it
-        @SuppressWarnings("unchecked")
-        ArrayList<Integer>[] v2p = new ArrayList[model.vertices.size()];
-        for (int i = 0; i < v2p.length; i++) v2p[i] = new ArrayList<>();
-
-        for (int pi = 0; pi < polyCount; pi++) {
-            Polygon p = model.polygons.get(pi);
+        for (int fi = 0; fi < faceCount; fi++) {
+            Polygon p = model.polygons.get(fi);
             List<Integer> vi = p.getVertexIndices();
             if (vi == null || vi.size() != 3) {
-                // если вдруг не треугольник — лучше заранее триангулировать модель
-                faceN[pi] = new Vector3f(0, 0, 1);
+                faceN[fi] = new Vector3f(0, 1, 0);
                 continue;
             }
-
-            int i0 = vi.get(0), i1 = vi.get(1), i2 = vi.get(2);
-            Vector3f v0 = model.vertices.get(i0);
-            Vector3f v1 = model.vertices.get(i1);
-            Vector3f v2 = model.vertices.get(i2);
-
-            Vector3f fn = v1.sub(v0).cross(v2.sub(v0));
-            if (fn.getLength() < 1e-8f) fn = new Vector3f(0, 0, 1);
-            faceN[pi] = fn.normalize(); // нормализуем (можно оставить без normalize и делать area-weight)
-
-            v2p[i0].add(pi);
-            v2p[i1].add(pi);
-            v2p[i2].add(pi);
+            Vector3f v0 = model.vertices.get(vi.get(0));
+            Vector3f v1 = model.vertices.get(vi.get(1));
+            Vector3f v2 = model.vertices.get(vi.get(2));
+            faceN[fi] = v1.sub(v0).cross(v2.sub(v0)).normalize();
         }
 
-        // 2) generate per-corner normals
+        // 2) adjacency: какие faces прилегают к каждому vertex index
+        List<Integer>[] facesByVertex = new ArrayList[model.vertices.size()];
+        for (int i = 0; i < model.vertices.size(); i++) facesByVertex[i] = new ArrayList<>();
+
+        for (int fi = 0; fi < faceCount; fi++) {
+            Polygon p = model.polygons.get(fi);
+            List<Integer> vi = p.getVertexIndices();
+            if (vi == null) continue;
+            for (int v : vi) {
+                if (v >= 0 && v < facesByVertex.length) facesByVertex[v].add(fi);
+            }
+        }
+
+        // 3) weld-группы по позиции
+        Map<Long, ArrayList<Integer>> groupVerts = new HashMap<>();
+        for (int vi = 0; vi < model.vertices.size(); vi++) {
+            Vector3f v = model.vertices.get(vi);
+            long key = posKey(v, epsilon);
+            groupVerts.computeIfAbsent(key, k -> new ArrayList<>()).add(vi);
+        }
+
+        // быстрый доступ: vertexIndex -> groupKey
+        long[] vGroupKey = new long[model.vertices.size()];
+        for (Map.Entry<Long, ArrayList<Integer>> e : groupVerts.entrySet()) {
+            for (int vi : e.getValue()) vGroupKey[vi] = e.getKey();
+        }
+
+        // 4) пересобираем normals и normalIndices per-corner
         model.normals = new ArrayList<>();
-        for (int pi = 0; pi < polyCount; pi++) {
-            Polygon p = model.polygons.get(pi);
+        for (int fi = 0; fi < faceCount; fi++) {
+            Polygon p = model.polygons.get(fi);
             List<Integer> vi = p.getVertexIndices();
             if (vi == null || vi.size() != 3) continue;
 
-            Vector3f base = faceN[pi];
             ArrayList<Integer> ni = new ArrayList<>(3);
+            Vector3f nFace = faceN[fi];
 
             for (int corner = 0; corner < 3; corner++) {
-                int vIdx = vi.get(corner);
+                int vIndex = vi.get(corner);
+                long gKey = vGroupKey[vIndex];
+                ArrayList<Integer> group = groupVerts.get(gKey);
 
-                Vector3f sum = new Vector3f(0, 0, 0);
+                // собираем кандидатов-фейсы из всей weld-группы
+                Vector3f acc = new Vector3f(0, 0, 0);
+                int count = 0;
 
-                // усредняем только близкие по углу грани
-                for (int adjPi : v2p[vIdx]) {
-                    Vector3f n = faceN[adjPi];
-                    if (n == null) continue;
-                    if (base.dot(n) >= cosCrease) {
-                        sum = sum.add(n);
+                for (int gv : group) {
+                    for (int f2 : facesByVertex[gv]) {
+                        Vector3f n2 = faceN[f2];
+                        // crease test
+                        if (nFace.dot(n2) >= cosCrease) {
+                            acc = acc.add(n2);
+                            count++;
+                        }
                     }
                 }
 
-                if (sum.getLength() < 1e-8f) sum = new Vector3f(base);
+                Vector3f smooth = (count > 0) ? acc.normalize() : nFace;
 
-                Vector3f cornerNormal = sum.normalize();
-                model.normals.add(cornerNormal);
+                model.normals.add(smooth);
                 ni.add(model.normals.size() - 1);
             }
 
             p.setNormalIndices(ni);
         }
+    }
+
+    private static long posKey(Vector3f v, float eps) {
+        int ix = quant(v.getX(), eps);
+        int iy = quant(v.getY(), eps);
+        int iz = quant(v.getZ(), eps);
+        // pack 3 ints into one long (с запасом по битам)
+        return (((long) ix) & 0x1FFFFF) << 42
+                | (((long) iy) & 0x1FFFFF) << 21
+                | (((long) iz) & 0x1FFFFF);
+    }
+
+    private static int quant(float a, float eps) {
+        return Math.round(a / eps);
     }
 }
